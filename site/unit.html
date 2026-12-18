@@ -6,7 +6,8 @@
   <title>Единица измерения — Мера</title>
   <link rel="stylesheet" href="css/style.css">
 </head>
-<body data-page="unit">
+<body>
+  <!-- Шапка с навигацией и кнопкой мобильного меню. -->
   <header class="header">
     <div class="container header__content">
       <a class="logo" href="index.html"><svg class="icon" aria-hidden="true"><use href="img/icons.svg#ruler"></use></svg>Мера</a>
@@ -24,6 +25,7 @@
   <main class="container main">
     <a class="back-link" href="catalog.html">← Назад к каталогу</a>
 
+    <!-- JavaScript заполняет карточку по ID единицы в адресе страницы. -->
     <article class="detail-card" data-unit-detail hidden>
       <div class="detail-card__title">
         <h1 data-unit-name></h1>
@@ -44,6 +46,7 @@
           <div><dt>Пересчёт в базовую единицу СИ</dt><dd data-unit-base-formula></dd></div>
         </dl>
       </section>
+      <!-- Формулы и ссылка для быстрого перехода к конвертации. -->
       <section class="relations">
         <h2 class="relations__title">Соотношение с другими единицами</h2>
         <ul class="relations__list" data-unit-relations></ul>
@@ -51,6 +54,7 @@
       <a class="button button--secondary" data-unit-convert>Открыть в конвертере</a>
     </article>
 
+    <!-- Сообщение для ссылки на неизвестную единицу. -->
     <div class="empty-state empty-state--page" data-unit-missing hidden>
       <p class="empty-state__title">Единица не найдена</p>
       <p>Проверьте ссылку или выберите единицу в каталоге.</p>
@@ -59,6 +63,7 @@
   </main>
 
   <footer class="footer"><div class="container">© 2026 Мера — справочник единиц измерения</div></footer>
+  <!-- Сначала справочник, затем код, который его использует. -->
   <script src="js/units-data.js"></script>
   <script src="js/app.js"></script>
 </body>

@@ -1,0 +1,50 @@
+<?php
+// Проверка учебной БД без сброса: тестовая запись удаляется в finally.
+// Запуск с php.ini проекта и расширениями pdo_pgsql, mbstring.
+declare(strict_types=1);
+if (PHP_SAPI !== 'cli') { exit(1); }
+require dirname(__DIR__) . '/app/src/bootstrap.php';
+$pdo = Database::connect($config['db']);
+$repository = new UnitRepository($pdo);
+$checks = [];
+$check = static function (string $name, bool $condition) use (&$checks): void {
+    $checks[] = ['name' => $name, 'ok' => $condition];
+    if (!$condition) {
+        throw new RuntimeException($name);
+    }
+};
+$slug = 'review-' . bin2hex(random_bytes(6));
+try {
+    $check('12 categories', count($repository->categoriesWithCounts()) === 12);
+    $check('140 initial units', count($repository->allUnits()) === 140);
+    $check('literal wildcard search', count($repository->search('%', '')) === 0);
+    $check('parameterized search', count($repository->search("' OR 1=1 --", '')) === 0);
+    $check('Cyrillic case-insensitive search', count($repository->search('МЕТР', 'length')) === 7);
+    $insert = $pdo->prepare('INSERT INTO units
+        (category_id, slug, name, name_en, symbol, symbol_intl, factor)
+        SELECT category_id, :slug, :name, :name_en, :symbol, :symbol_intl, 2
+        FROM units WHERE slug = :source');
+    $insert->execute(['slug' => $slug, 'name' => 'Проверочная единица', 'name_en' => 'Review unit',
+        'symbol' => 'пров.', 'symbol_intl' => 'test', 'source' => 'metre']);
+    $origin = getenv('MERA_TEST_URL') ?: 'http://127.0.0.1:8080';
+    $page = file_get_contents($origin . '/unit.php?id=' . $slug);
+    $check('committed SQL insert appears in HTTP page', str_contains($page, 'Проверочная единица'));
+    $check('new unit is returned by repository', $repository->findUnit($slug) !== null);
+} finally {
+    $delete = $pdo->prepare('DELETE FROM units WHERE slug = :slug');
+    $delete->execute(['slug' => $slug]);
+}
+$check('test record removed', $repository->findUnit($slug) === null);
+$check('initial count restored', count($repository->allUnits()) === 140);
+// Пустая база проверяется внутри транзакции; изменения не видны другим подключениям.
+$pdo->beginTransaction();
+try {
+    $pdo->exec('DELETE FROM units');
+    $check('empty unit collection', $repository->allUnits() === []);
+    $check('categories remain visible with zero units', count($repository->categoriesWithCounts()) === 12);
+    $pdo->exec('DELETE FROM categories');
+    $check('empty categories', $repository->categoriesWithCounts() === []);
+} finally {
+    $pdo->rollBack();
+}
+echo json_encode($checks, JSON_UNESCAPED_UNICODE | JSON_PRETTY_PRINT), PHP_EOL;

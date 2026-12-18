@@ -1,84 +1,53 @@
-# Мера
+# Мера · справочник единиц измерения
 
-Учебный проект «Мера — справочник единиц измерения» по дисциплине «Основы web-технологий» (тема 12).
-Сайт: конвертер величин, каталог единиц по категориям, поиск по названию и обозначению, формулы
-и коэффициенты пересчёта в базовую единицу СИ.
+Проект по дисциплине «Основы web-технологий», тема 12. А. С. Соболев, ПИН-252т.
 
-## Состав
+[Открыть статическую версию](https://anatoly-sobolev.github.io/web/) · [Перейти к макетам Figma](https://www.figma.com/design/sCt5ju49i6680hCjosaYHh/) · [Проверка и демонстрация](docs/Проверка_готовности.txt)
 
-| Лабораторная | Результат | Отчёт |
-|---|---|---|
-| ЛР1. Прототипы | `design/prototypes.drawio` — карта сайта, 9 прототипов (Mobile/Tablet/Desktop), состояния интерфейса | `docs/lab-01/Отчёт_ЛР1_Соболев.docx` |
-| ЛР2. Дизайн | [Проект Figma](https://www.figma.com/design/sCt5ju49i6680hCjosaYHh/): стили, компоненты, 9 макетов, состояния, Prototype | `docs/lab-02/Отчёт_ЛР2_Соболев.docx` |
-| ЛР3. Вёрстка | `site/` — статическая адаптивная вёрстка с рабочим JavaScript | `docs/lab-03/Отчёт_ЛР3_Соболев.docx` |
-| ЛР4. Окружение | `server/` — NGINX 1.30.5 + PHP 8.4.26 (FastCGI) + PostgreSQL 18.1, `compose.yaml` для Linux | `docs/lab-04/Отчёт_ЛР4_Соболев.docx` |
-| ЛР5. База данных | `database/`, `app/` — PHP + PDO, динамический вывод данных | `docs/lab-05/Отчёт_ЛР5_Соболев.docx` |
+Справочник переводит величины между единицами одной категории. В каталоге можно найти единицу по русскому или английскому названию и обозначению. В карточке показаны размерность, коэффициенты и формулы пересчёта. В базе 140 единиц из 12 категорий.
 
-Образец оформления — [образец.docx](docs/образец.docx).
+## Лабораторные работы
 
-Снимки экрана для отчётов лежат в `docs/lab-0N/screenshots/`.
+| № | Работа | Материалы | Отчёт |
+|---|---|---|---|
+| 1 | Прототипирование | [Карта и прототипы draw.io](design/prototypes.drawio) | [PDF](docs/lab-01/Отчёт_ЛР1_Соболев.pdf) · [Word](docs/lab-01/Отчёт_ЛР1_Соболев.docx) |
+| 2 | Визуальный дизайн | [Проект Figma](https://www.figma.com/design/sCt5ju49i6680hCjosaYHh/) | [PDF](docs/lab-02/Отчёт_ЛР2_Соболев.pdf) · [Word](docs/lab-02/Отчёт_ЛР2_Соболев.docx) |
+| 3 | Адаптивная вёрстка | [HTML, CSS и JavaScript](site/) | [PDF](docs/lab-03/Отчёт_ЛР3_Соболев.pdf) · [Word](docs/lab-03/Отчёт_ЛР3_Соболев.docx) |
+| 4 | Настройка сервера | [Docker Compose](compose.yaml) и [настройки](docker/) | [PDF](docs/lab-04/Отчёт_ЛР4_Соболев.pdf) · [Word](docs/lab-04/Отчёт_ЛР4_Соболев.docx) |
+| 5 | Данные на веб-страницах | [PHP](app/) и [PostgreSQL](database/) | [PDF](docs/lab-05/Отчёт_ЛР5_Соболев.pdf) · [Word](docs/lab-05/Отчёт_ЛР5_Соболев.docx) |
 
-## Структура
+## Запуск с Docker Compose
 
-```text
-app/            PHP-приложение (public/ — корень сайта, src/ — PDO и SQL, templates/, config/)
-data/units.json единый источник данных: 12 категорий, 140 единиц
-database/       schema.sql, seed.sql (seed генерируется из data/units.json)
-design/         prototypes.drawio
-docker/         конфигурация для docker compose
-docs/           отчёты, снимки экрана, дизайн-спецификация
-scripts/        build_data.js, build_prototypes.js, build_reports.py, report_content.py
-server/         конфигурация NGINX и PHP, сценарии setup-db.ps1, start.ps1, stop.ps1
-site/           статическая вёрстка (ЛР3); css/js/img используются и PHP-приложением
+Команды выполняются в каталоге с `compose.yaml`. Для первого запуска нужны Docker с поддержкой Linux-контейнеров, доступ к сети и свободный локальный порт 8080.
+
+```sh
+docker compose up -d --build --wait
+docker compose ps
 ```
 
-## Запуск в Windows
+- [Серверная версия](http://mera.localhost:8080/) работает через NGINX, PHP-FPM и PostgreSQL. Также можно открыть [127.0.0.1](http://127.0.0.1:8080/).
+- [Состояние сервера](http://mera.localhost:8080/status.php) показывает версии служб, интерфейс `fpm-fcgi`, подключение к базе и запрос по категориям.
+- [Статическая версия](http://static.mera.localhost:8080/) использует те же стили и JavaScript. На GitHub Pages опубликована только эта версия.
 
-Портативные NGINX и PHP распаковываются в `server/bin/` (в Git не хранятся):
+NGINX принимает соединения только с локального компьютера. Порты PHP и PostgreSQL доступны внутри сети Compose. При первом запуске база `mera` создаётся из `database/schema.sql` и `database/seed.sql` в отдельном томе. Учебный пароль по умолчанию можно заменить через `DB_PASSWORD` до создания тома.
 
-- `server/bin/nginx/` — nginx-1.30.5.zip с https://nginx.org/ru/download.html;
-- `server/bin/php/` — php-8.4.26-nts-Win32-vs17-x64.zip с https://windows.php.net/download/.
+Для остановки с сохранением данных выполните `docker compose stop`. Для повторного запуска используйте `docker compose up -d --wait`.
 
-Нужен установленный PostgreSQL 18 (`C:\Program Files\PostgreSQL\18\bin`, другой путь — переменная `PG_BIN`).
+## Проверка
 
-```powershell
-powershell -ExecutionPolicy Bypass -File server\setup-db.ps1   # кластер .local\pgdata (порт 5433), база mera, данные
-powershell -ExecutionPolicy Bypass -File server\start.ps1      # PostgreSQL, php-cgi :9000, NGINX :8080
-powershell -ExecutionPolicy Bypass -File server\stop.ps1
+```sh
+docker compose exec -T nginx nginx -t
+docker compose exec -T php php-fpm -t
+docker compose exec -T php php /var/www/scripts/check_database.php
 ```
 
-- http://mera.localhost:8080/ — PHP-приложение (ЛР4–5), http://mera.localhost:8080/status.php — проверка окружения;
-- http://static.mera.localhost:8080/ — статическая вёрстка (ЛР3).
+Сценарий рассчитан на учебную базу с исходными 140 единицами. Он проверяет запросы, создаёт и удаляет контрольную запись. Проверка пустых таблиц выполняется в транзакции с откатом.
 
-В Linux с Docker: `docker compose up -d` → http://localhost:8080/.
+Для браузерных тестов нужны Node.js, Playwright и Firefox из комплекта Playwright. Команда `node scripts/check_site.cjs` выполняет 52 проверки. Если задать в `MERA_CHROMIUM` путь к исполняемому файлу Chromium, те же сценарии выполняются во втором браузере. Результаты записываются в `.local/review/checks.json`.
 
-## Пересборка
+## Структура и повторная сборка
 
-```powershell
-node scripts/build_data.js          # site/js/units-data.js и database/seed.sql из data/units.json
-node scripts/build_prototypes.js    # design/prototypes.drawio
-python scripts/build_reports.py     # пять DOCX-отчётов (нужны python-docx, pypdf, Pillow и LibreOffice)
-```
-
-## Принятые решения
-
-- Справочник расширен до 12 категорий и 140 единиц: добавлены скорость, давление, энергия, мощность, сила, данные,
-  а также исторические русские и британские меры. Данные хранятся только в `data/units.json`; коэффициент `factor` — NUMERIC(60,32).
-- Язык правки отчётов DOCX — русский; каждый раздел и подраздел начинается с новой страницы.
-- Статическая вёрстка (`site/`) публикуется на GitHub Pages workflow `.github/workflows/pages.yml`.
-- СУБД — PostgreSQL 18: уже установлен в системе; для проекта создан отдельный кластер на порту 5433,
-  системная служба (5432) не изменялась.
-- Docker и WSL на компьютере отсутствуют, поэтому NGINX и PHP — официальные портативные сборки без установки.
-  PHP-FPM в Windows не поставляется; его роль выполняет `php-cgi -b 127.0.0.1:9000`. `compose.yaml`
-  (nginx + php-fpm + postgres) подготовлен для Linux.
-- Поиск и фильтр — часть каталога, отдельных страниц для них нет.
-- Ширина макетов: Desktop 1440 px, Tablet 768 px, Mobile 360 px.
-
-## Примечания к проверке
-
-- По желанию заменить снимки Figma (`docs/lab-02/screenshots/`) на более крупные: они сделаны в браузерной
-  панели шириной около 800 px. Имена файлов сохранить, затем выполнить `python scripts/build_reports.py 2`.
-- `compose.yaml` не запускался (нет Docker); проверить на компьютере с Docker.
-- Вёрстка проверена только в браузерах на движке Chromium (Edge); Firefox/Safari и валидатор W3C не использовались.
-- Демонстрационная запись «Фурлонг» (ЛР5) добавлена в БД вручную через psql; `server\setup-db.ps1`
-  восстанавливает исходные 140 единиц.
+- `data/units.json` содержит данные справочника. Команда `node scripts/build_data.js` обновляет SQL и файл для статической версии.
+- `node scripts/build_prototypes.js` создаёт редактируемый файл `design/prototypes.drawio`.
+- `python scripts/build_reports.py` формирует все пять отчётов в Word и PDF. Для одного отчёта укажите номер, например `python scripts/build_reports.py 4`. Нужны Python, python-docx, Pillow, pypdf, шрифт Times New Roman или Liberation Serif и LibreOffice. Путь к исполняемому файлу LibreOffice можно задать в `REPORT_SOFFICE`.
+- `server/` содержит сценарии для отдельной установки NGINX, PHP-CGI и PostgreSQL в Windows. Для демонстрации PHP-FPM используется Docker Compose.

@@ -1,11 +1,12 @@
 # Повторяемое окружение «Мера» для Linux/Docker: NGINX + PHP-FPM + PostgreSQL.
 # Запуск: docker compose up -d   →   http://localhost:8080/
-# В Windows-окружении лабораторной работы используется server/start.ps1 (Docker не установлен).
+name: mera
+
 services:
   nginx:
     image: nginx:1.30-alpine
     ports:
-      - "8080:80"
+      - "127.0.0.1:8080:80"
     volumes:
       - ./app:/var/www/app:ro
       - ./site:/var/www/site:ro
@@ -17,7 +18,9 @@ services:
     build: ./docker/php
     volumes:
       - ./app:/var/www/app:ro
+      - ./scripts/check_database.php:/var/www/scripts/check_database.php:ro
     environment:
+      MERA_TEST_URL: http://nginx
       DB_HOST: db
       DB_PORT: "5432"
       DB_NAME: mera
@@ -37,8 +40,6 @@ services:
       - ./database/schema.sql:/docker-entrypoint-initdb.d/01-schema.sql:ro
       - ./database/seed.sql:/docker-entrypoint-initdb.d/02-seed.sql:ro
       - pgdata:/var/lib/postgresql
-    ports:
-      - "5433:5432"
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U mera_app -d mera"]
       interval: 5s

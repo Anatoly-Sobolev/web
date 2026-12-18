@@ -13,3 +13,6 @@ app/config/local.php
 
 # Кэш Python
 __pycache__/
+
+# Локальная подборка файлов для сдачи
+/Сдача/

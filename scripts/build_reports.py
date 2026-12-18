@@ -14,6 +14,7 @@ import tempfile
 
 from docx import Document
 from docx.enum.section import WD_SECTION
+from docx.enum.style import WD_STYLE_TYPE
 from docx.enum.table import WD_TABLE_ALIGNMENT
 from docx.enum.text import WD_ALIGN_PARAGRAPH, WD_BREAK, WD_TAB_ALIGNMENT, WD_TAB_LEADER
 from docx.oxml import OxmlElement
@@ -23,16 +24,10 @@ from PIL import Image
 from pypdf import PdfReader
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-SOFFICE = r'C:\Program Files\LibreOffice\program\soffice.exe'
+SOFFICE = os.environ.get('REPORT_SOFFICE') or shutil.which('soffice') or shutil.which('soffice.exe')
 FIGMA_URL = 'https://www.figma.com/design/sCt5ju49i6680hCjosaYHh/'
 REPO_URL = 'https://github.com/Anatoly-Sobolev/web'
-ACCESS = 'дата обращения: 14.10.2026'
-
-COMMON_SOURCES = [
-    'Лабораторные работы по дисциплине «Веб-программирование»: комплексное проектирование и разработка веб-сайта [Электронный ресурс]. – Файл «материалы/Лабораторные_работы_Веб-программирование.pdf» репозитория проекта.',
-    'Методика рейтингового контроля по дисциплине «Основы web-технологий». 4 семестр 2026/2027 учебного года. Направление 09.03.04 «Программная инженерия», группа ПИН-252т / преподаватель Е. О. Викулов [Электронный ресурс]. – Омск : ОмГТУ, 2026.',
-    'Темы проектов по дисциплине «Основы web-технологий». Тема 12 «Справочник единиц измерения» [Электронный ресурс]. – Файл «материалы/temy.docx» репозитория проекта.',
-]
+ACCESS = 'дата обращения: 25.11.2026'
 
 
 class Report:
@@ -51,7 +46,7 @@ class Report:
     def _setup(self):
         section = self.doc.sections[0]
         section.page_width, section.page_height = Cm(21), Cm(29.7)
-        section.left_margin, section.right_margin = Cm(2), Cm(1)
+        section.left_margin, section.right_margin = Cm(2), Cm(1.5)
         section.top_margin, section.bottom_margin = Cm(2), Cm(2)
         section.different_first_page_header_footer = True
         normal = self.doc.styles['Normal']
@@ -62,6 +57,15 @@ class Report:
         normal.paragraph_format.line_spacing = 1.15
         normal.paragraph_format.space_after = Pt(0)
         normal.paragraph_format.space_before = Pt(0)
+        caption = self.doc.styles['Caption']
+        caption.font.name, caption.font.size = 'Times New Roman', Pt(11)
+        caption.font.italic = False
+        caption.font.color.rgb = RGBColor(0, 0, 0)
+        code = self.doc.styles.add_style('Listing Code', WD_STYLE_TYPE.PARAGRAPH)
+        code.font.name, code.font.size = 'Courier New', Pt(9)
+        code.paragraph_format.line_spacing = 1
+        code.paragraph_format.space_after = Pt(0)
+        code.paragraph_format.keep_together = True
         for name, size in [('Heading 1', 12), ('Heading 2', 12), ('Heading 3', 12)]:
             st = self.doc.styles[name]
             st.font.name = 'Times New Roman'
@@ -88,7 +92,7 @@ class Report:
             pf = self.doc.styles[name].paragraph_format
             pf.alignment = WD_ALIGN_PARAGRAPH.LEFT
             pf.first_line_indent = Cm(1.25)
-            pf.space_before, pf.space_after = Pt(6), Pt(6)
+            pf.space_before, pf.space_after = Pt(12), Pt(6)
         footer = section.footer.paragraphs[0]
         footer.alignment = WD_ALIGN_PARAGRAPH.CENTER
         self._field(footer.add_run(), 'PAGE')
@@ -198,32 +202,46 @@ class Report:
     def h2(self, text):
         self.headings.append((2, text))
         par = self.doc.add_paragraph(text, style='Heading 2')
-        par.paragraph_format.page_break_before = True
+        par.paragraph_format.page_break_before = False
         return par
 
     def h3(self, text):
         self.headings.append((3, text))
         return self.doc.add_paragraph(text, style='Heading 3')
 
-    def figure(self, path, caption, width_cm=17.0):
+    def figure(self, path, caption, width_cm=17.0, crop=None):
         full = os.path.join(ROOT, path)
         if not os.path.exists(full):
             raise FileNotFoundError(full)
         self.figure_no += 1
         with Image.open(full) as im:
-            ratio = im.height / im.width
-        width = min(width_cm, 23.0 / ratio)  # не выше ~23 см
+            left, top, right, bottom = crop or (0, 0, im.width, im.height)
+            if not (0 <= left < right <= im.width and 0 <= top < bottom <= im.height):
+                raise ValueError(f'Некорректная область кадрирования {crop} для {path} размером {im.size}')
+            ratio = (bottom - top) / (right - left)
+            insets = (left / im.width, top / im.height, 1 - right / im.width, 1 - bottom / im.height)
+        width = min(width_cm, 17.5, 19.0 / ratio)
         par = self.doc.add_paragraph()
         par.alignment = WD_ALIGN_PARAGRAPH.CENTER
         par.paragraph_format.keep_with_next = True
         par.paragraph_format.space_before = Pt(6)
-        par.add_run().add_picture(full, width=Cm(width))
+        picture = par.add_run().add_picture(full, width=Cm(width), height=Cm(width * ratio))
+        if crop:
+            # Word хранит полный снимок и показывает выбранную область.
+            fill = picture._inline.graphic.graphicData.pic.blipFill
+            rect = OxmlElement('a:srcRect')
+            for side, inset in zip(('l', 't', 'r', 'b'), insets):
+                rect.set(side, str(round(inset * 100000)))
+            fill.insert(1, rect)
         cap = self.p(f'Рисунок {self.figure_no} – {caption}', align='center', indent=False, after=8)
+        cap.style = self.doc.styles['Caption']
+        cap.paragraph_format.keep_together = True
         return self.figure_no
 
     def table(self, caption, header, rows, widths=None, size=10):
         self.table_no += 1
-        self.p(f'Таблица {self.table_no} – {caption}', align='left', indent=False, keep=True, after=3)
+        cap = self.p(f'Таблица {self.table_no} – {caption}', align='left', indent=False, keep=True, after=3)
+        cap.style = self.doc.styles['Caption']
         t = self.doc.add_table(rows=1, cols=len(header))
         t.style = 'Table Grid'
         t.alignment = WD_TABLE_ALIGNMENT.CENTER
@@ -237,25 +255,36 @@ class Report:
                 cells[i].text = ''
                 self._runs(cells[i].paragraphs[0], str(v), size=size)
         if widths:
+            widths = [w * 17.5 / sum(widths) for w in widths]
+            t.autofit = False
+            for column, width in zip(t.columns, widths):
+                column.width = Cm(width)
             for row in t.rows:
                 for i, w in enumerate(widths):
                     row.cells[i].width = Cm(w)
-        for row in t.rows:
+        for row_index, row in enumerate(t.rows):
+            row._tr.get_or_add_trPr().append(OxmlElement('w:cantSplit'))
             for cell in row.cells:
                 for par in cell.paragraphs:
                     par.paragraph_format.line_spacing = 1.0
+                    if len(rows) <= 8 and row_index < len(t.rows) - 1:
+                        par.paragraph_format.keep_with_next = True
+        t.rows[0]._tr.get_or_add_trPr().append(OxmlElement('w:tblHeader'))
         self.p('', after=4)
         return self.table_no
 
     def listing(self, caption, code):
         self.listing_no += 1
-        self.p(f'Листинг {self.listing_no} – {caption}', align='left', indent=False, keep=True, after=3)
         lines = code.strip('\n').split('\n')
+        if len(lines) > 16:
+            raise ValueError(f'Листинг слишком длинный ({len(lines)} строк): {caption}')
+        cap = self.p(f'Листинг {self.listing_no} – {caption}', align='left', indent=False, keep=True, after=4)
+        cap.style = self.doc.styles['Caption']
         for i, line in enumerate(lines):
-            par = self.doc.add_paragraph()
+            par = self.doc.add_paragraph(style='Listing Code')
             par.paragraph_format.line_spacing = 1.0
             if i < len(lines) - 1:
-                par.paragraph_format.keep_with_next = len(lines) < 25
+                par.paragraph_format.keep_with_next = True
             run = par.add_run(line if line else ' ')
             run.font.name = 'Courier New'
             run.font.size = Pt(9)
@@ -319,7 +348,7 @@ class Report:
             anchor._p.addprevious(new_p)
             para = Paragraph(new_p, anchor._parent)
             para.paragraph_format.left_indent = Cm(0.75 * (level - 1))
-            para.paragraph_format.tab_stops.add_tab_stop(Cm(18), WD_TAB_ALIGNMENT.RIGHT, WD_TAB_LEADER.DOTS)
+            para.paragraph_format.tab_stops.add_tab_stop(Cm(17.5), WD_TAB_ALIGNMENT.RIGHT, WD_TAB_LEADER.DOTS)
             page = self.toc_pages.get(text, '')
             para.add_run(f'{text}\t{page}')
         return entries
@@ -337,7 +366,8 @@ class Report:
                 c = OxmlElement('w:color'); c.set(qn('w:val'), '0563C1'); rpr.append(c)
                 u = OxmlElement('w:u'); u.set(qn('w:val'), 'single'); rpr.append(u); run.append(rpr)
                 t = OxmlElement('w:t'); t.text = url; run.append(t); hl.append(run); par._p.append(hl)
-                par.add_run(f' ({ACCESS}).')
+                date = 'дата обращения: 18.12.2026' if self.number == 4 else ACCESS
+                par.add_run(f' ({date}).')
             else:
                 self.p(f'{i}. {item}', align='left', indent=False)
 
@@ -360,6 +390,8 @@ def remove_empty_toc_paragraphs(docx_path):
             seen_toc = True
             continue
         if seen_toc:
+            if p.xpath('w:pPr/w:sectPr'):
+                break
             if text == '' and not list(p.iter(qn('w:br'))) and not list(p.iter(qn('w:drawing'))):
                 body.remove(p)
                 continue
@@ -369,8 +401,12 @@ def remove_empty_toc_paragraphs(docx_path):
 
 
 def pdf_pages(docx_path, workdir):
-    subprocess.run([SOFFICE, '--headless', '--convert-to', 'pdf', '--outdir', workdir, docx_path],
-                   check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    if not SOFFICE:
+        raise RuntimeError('Задайте REPORT_SOFFICE: абсолютный путь к LibreOffice для рендеринга.')
+    from pathlib import Path
+    profile = (Path(workdir) / 'lo-profile').as_uri()
+    subprocess.run([SOFFICE, f'-env:UserInstallation={profile}', '--headless', '--convert-to', 'pdf', '--outdir', workdir, docx_path],
+                   check=True, capture_output=True, timeout=120)
     pdf = os.path.join(workdir, os.path.splitext(os.path.basename(docx_path))[0] + '.pdf')
     return pdf, [page.extract_text() or '' for page in PdfReader(pdf).pages]
 
@@ -418,8 +454,15 @@ def build(builder, filename):
         report.save(out)
         remove_empty_toc_paragraphs(out)
         pdf, pages = pdf_pages(out, work)
+    verified = locate(report.headings, pages)
+    missing = [h for _, h in report.headings if h != 'СОДЕРЖАНИЕ' and h not in verified]
+    if missing or verified != report.toc_pages:
+        raise ValueError(f'Содержание расходится с готовым PDF: {missing or verified}')
     keep = os.environ.get('REPORT_PDF_DIR')
+    if not keep:
+        keep = os.path.dirname(out)
     if keep:
+        os.makedirs(keep, exist_ok=True)
         shutil.copy(pdf, os.path.join(keep, os.path.basename(out).replace('.docx', '.pdf')))
     print(f'{filename}: страниц {len(pages)}, рисунков {report.figure_no}, таблиц {report.table_no}, '
           f'листингов {report.listing_no}, не найдено в PDF: {missing}')
@@ -429,7 +472,7 @@ def build(builder, filename):
 if __name__ == '__main__':
     sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
     import report_content
-    only = sys.argv[1:] or ['1', '2', '3', '4', '5']
+    only = sys.argv[1:] or list(report_content.REPORTS)
     for n in only:
         builder, filename = report_content.REPORTS[n]
         build(builder, filename)

@@ -45,7 +45,8 @@ function parse_number(string $text): ?float
         return null;
     }
 
-    return (float) $normalized;
+    $value = (float) $normalized;
+    return is_finite($value) ? $value : null;
 }
 
 function plural(int $n, string $one, string $few, string $many): string

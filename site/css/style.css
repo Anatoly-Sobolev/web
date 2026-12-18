@@ -2,6 +2,7 @@
    Цвета, размеры и отступы соответствуют стилям и компонентам проекта Figma
    (см. docs/lab-02/ДИЗАЙН_СПЕЦИФИКАЦИЯ.md). */
 
+/* Общие цвета, шрифт и скругления. */
 :root {
   --color-dark: #172554;
   --color-accent: #2563eb;
@@ -28,6 +29,9 @@
 }
 
 * { box-sizing: border-box; }
+
+/* Состояния формы и отфильтрованные строки скрываются независимо от display. */
+[hidden] { display: none !important; }
 
 html {
   font-family: var(--font);
@@ -89,7 +93,7 @@ h2 { margin-bottom: 16px; font-size: 24px; line-height: 32px; font-weight: 600; 
 .logo:hover { text-decoration: none; }
 .navigation { display: flex; gap: 28px; }
 .navigation a { color: #fff; font-size: 14px; }
-.navigation a:hover, .navigation a[aria-current="page"] { color: #fff; text-decoration: none; }
+.navigation a:hover, .navigation a[aria-current="page"] { text-decoration: none; }
 .navigation a[aria-current="page"] { font-weight: 700; }
 
 .menu-button {
@@ -193,7 +197,7 @@ h2 { margin-bottom: 16px; font-size: 24px; line-height: 32px; font-weight: 600; 
 .result__value { color: var(--color-success-value); font-size: 24px; line-height: 32px; font-weight: 700; overflow-wrap: anywhere; }
 .result__formula { color: var(--color-text-muted); font-size: 13px; }
 
-/* Выбор единицы на телефоне: поле-кнопка и нижняя панель (создаются в app.js) */
+/* Выбор единицы на телефоне: поле-кнопка. */
 
 .unit-trigger {
   min-height: 48px;
@@ -214,6 +218,7 @@ h2 { margin-bottom: 16px; font-size: 24px; line-height: 32px; font-weight: 600; 
 .unit-trigger__chevron { color: var(--color-text-muted); transition: transform 0.2s; }
 .unit-trigger[aria-expanded="true"] .unit-trigger__chevron { transform: rotate(180deg); }
 
+/* Нижняя панель: фон, положение и анимация. */
 .is-sheet-open body { position: fixed; right: 0; left: 0; overflow: hidden; }
 
 .unit-sheet {
@@ -263,6 +268,7 @@ h2 { margin-bottom: 16px; font-size: 24px; line-height: 32px; font-weight: 600; 
 .unit-sheet.is-open .unit-sheet__panel { transform: none; }
 .unit-sheet--compact .unit-sheet__panel { height: calc(100% - 8px); }
 
+/* Заголовок панели, поиск и список вариантов. */
 .unit-sheet__header {
   padding: 12px 8px 8px 16px;
   display: flex;
@@ -447,7 +453,6 @@ h2 { margin-bottom: 16px; font-size: 24px; line-height: 32px; font-weight: 600; 
   color: var(--color-text-muted);
 }
 
-.empty-state[hidden] { display: none; }
 .empty-state__icon { width: 32px; height: 32px; margin-bottom: 8px; }
 .empty-state__title { margin-bottom: 0; color: var(--color-text); font-size: 18px; font-weight: 600; }
 .empty-state .button { margin-top: 12px; }
@@ -465,7 +470,6 @@ h2 { margin-bottom: 16px; font-size: 24px; line-height: 32px; font-weight: 600; 
 
 .back-link { display: inline-block; margin-bottom: 16px; font-size: 14px; }
 .detail-card { padding: 32px; border-radius: 12px; }
-.detail-card[hidden] { display: none; }
 
 .detail-card__title {
   display: flex;
@@ -578,19 +582,18 @@ h2 { margin-bottom: 16px; font-size: 24px; line-height: 32px; font-weight: 600; 
   h1 { font-size: 24px; line-height: 30px; }
   h2 { font-size: 20px; line-height: 28px; }
   .panel, .detail-card { padding: 16px; }
-  .converter, .filters, .filters--server { grid-template-columns: 1fr; }
+  .converter, .filters { grid-template-columns: 1fr; }
   .category-grid { grid-template-columns: 1fr; gap: 8px; }
   .category-card { padding: 16px; grid-template-columns: auto 1fr; align-items: center; column-gap: 12px; row-gap: 0; }
   .category-card__icon { grid-row: span 2; margin-bottom: 0; }
   .filters { padding: 16px; }
-  .result__value { font-size: 24px; line-height: 32px; }
   .relations__list { grid-template-columns: 1fr; }
   .detail-card > .button { width: 100%; }
 
-  /* Таблица каталога превращается в список карточек */
   .facts--wide { grid-template-columns: 1fr; }
+  /* Таблица каталога превращается в список карточек. */
   .unit-table:not(.unit-table--plain) thead { display: none; }
-  .unit-table:not(.unit-table--plain), .unit-table:not(.unit-table--plain) tbody, .unit-table:not(.unit-table--plain) tr, .unit-table:not(.unit-table--plain) td { display: block; }
+  .unit-table:not(.unit-table--plain), .unit-table:not(.unit-table--plain) :is(tr, td) { display: block; }
   .table-card { border: 0; background: transparent; }
   .unit-table:not(.unit-table--plain) tbody { display: grid; gap: 12px; }
   .unit-table:not(.unit-table--plain) tr { position: relative; padding: 16px; border: 1px solid var(--color-border); border-radius: var(--radius); background: var(--color-surface); }

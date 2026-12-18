@@ -5,140 +5,151 @@
 (function () {
   'use strict';
 
-  var data = window.MERA_DATA || null;
+  // Статический справочник загружается перед этим файлом.
+  const data = window.MERA_DATA;
 
-  /* ---------- Общие функции ---------- */
+  // Числа: русский формат вывода и проверка ввода.
 
   function formatNumber(value) {
-    if (!isFinite(value)) return '—';
-    var abs = Math.abs(value);
+    if (!Number.isFinite(value)) return '—';
+    const abs = Math.abs(value);
     if (abs !== 0 && (abs < 1e-6 || abs >= 1e15)) {
-      var parts = value.toExponential(6).split('e');
-      var mantissa = parseFloat(parts[0]).toLocaleString('ru-RU', { maximumFractionDigits: 6 });
-      return mantissa + ' × 10' + toSuperscript(parseInt(parts[1], 10));
+      const [mantissa, exponent] = value.toExponential(6).split('e');
+      const formatted = Number(mantissa).toLocaleString('ru-RU', { maximumFractionDigits: 6 });
+      return formatted + ' × 10' + toSuperscript(Number(exponent));
     }
     return Number(value.toPrecision(12)).toLocaleString('ru-RU', { maximumFractionDigits: 10 });
   }
 
   function toSuperscript(number) {
-    var map = { '-': '⁻', 0: '⁰', 1: '¹', 2: '²', 3: '³', 4: '⁴', 5: '⁵', 6: '⁶', 7: '⁷', 8: '⁸', 9: '⁹' };
-    return String(number).split('').map(function (ch) { return map[ch]; }).join('');
+    const digits = { '-': '⁻', 0: '⁰', 1: '¹', 2: '²', 3: '³', 4: '⁴', 5: '⁵', 6: '⁶', 7: '⁷', 8: '⁸', 9: '⁹' };
+    return Array.from(String(number), digit => digits[digit]).join('');
   }
 
   function parseNumber(text) {
-    var normalized = String(text).replace(/\s| /g, '').replace(',', '.').replace('−', '-');
+    const normalized = text.replace(/\s/g, '').replace(',', '.').replace('−', '-');
     if (!/^[-+]?(\d+\.?\d*|\.\d+)(e[-+]?\d+)?$/i.test(normalized)) return NaN;
     return parseFloat(normalized);
   }
 
-  function plural(n, one, few, many) {
-    var mod10 = n % 10, mod100 = n % 100;
-    if (mod10 === 1 && mod100 !== 11) return one;
-    if (mod10 >= 2 && mod10 <= 4 && (mod100 < 12 || mod100 > 14)) return few;
-    return many;
+  // Подписи к спискам: «1 единица», «2 единицы», «5 единиц».
+  function unitCount(count) {
+    const lastDigit = count % 10;
+    const lastTwo = count % 100;
+    if (lastDigit === 1 && lastTwo !== 11) return count + ' единица';
+    if (lastDigit >= 2 && lastDigit <= 4 && (lastTwo < 12 || lastTwo > 14)) return count + ' единицы';
+    return count + ' единиц';
   }
 
   function normalizeText(text) {
-    return String(text || '').toLowerCase().replace(/ё/g, 'е').trim();
+    return text.toLowerCase().replace(/ё/g, 'е').trim();
   }
 
+  // Пересчёт через базовую единицу: для температур учитываем сдвиг шкалы.
   function convert(value, from, to) {
     return (value * from.factor + from.offset - to.offset) / to.factor;
   }
 
-  /* Формула перевода from → to: линейная (1 a = k b) или со сдвигом (температура). */
+  // Формула пересчёта для конвертера и карточки единицы.
   function relationText(from, to) {
-    var k = from.factor / to.factor;
-    var b = (from.offset - to.offset) / to.factor;
+    const k = from.factor / to.factor;
+    const b = (from.offset - to.offset) / to.factor;
     if (Math.abs(b) < 1e-12) {
       return '1 ' + from.symbol + ' = ' + formatNumber(k) + ' ' + to.symbol;
     }
-    var text = 'T(' + to.symbol + ') = T(' + from.symbol + ')';
+    let text = 'T(' + to.symbol + ') = T(' + from.symbol + ')';
     if (Math.abs(k - 1) > 1e-12) text += ' × ' + formatNumber(k);
     text += (b < 0 ? ' − ' : ' + ') + formatNumber(Math.abs(b));
     return text;
   }
 
+  // Создание элементов для карточек, таблицы и мобильного выбора.
   function el(tag, className, text) {
-    var node = document.createElement(tag);
+    const node = document.createElement(tag);
     if (className) node.className = className;
     if (text !== undefined) node.textContent = text;
     return node;
   }
 
   function icon(name, className) {
-    var ns = 'http://www.w3.org/2000/svg';
-    var svg = document.createElementNS(ns, 'svg');
+    const ns = 'http://www.w3.org/2000/svg';
+    const svg = document.createElementNS(ns, 'svg');
     svg.setAttribute('class', 'icon' + (className ? ' ' + className : ''));
     svg.setAttribute('aria-hidden', 'true');
-    var use = document.createElementNS(ns, 'use');
+    const use = document.createElementNS(ns, 'use');
     use.setAttribute('href', 'img/icons.svg#' + name);
     svg.appendChild(use);
     return svg;
   }
 
+  // Поиск в справочнике по внутреннему имени.
   function findCategory(slug) {
-    return data.categories.filter(function (c) { return c.slug === slug; })[0] || null;
+    return data.categories.find(category => category.slug === slug);
   }
 
   function findUnit(slug) {
-    return data.units.filter(function (u) { return u.slug === slug; })[0] || null;
+    return data.units.find(unit => unit.slug === slug);
   }
 
   function unitsOf(categorySlug) {
-    return data.units.filter(function (u) { return u.category === categorySlug; });
+    return data.units.filter(unit => unit.category === categorySlug);
   }
 
+  // Чтение и сохранение параметров ссылки без перезагрузки страницы.
   function params() {
     return new URLSearchParams(window.location.search);
   }
 
-  /* ---------- Мобильное меню ---------- */
+  function saveParams(values) {
+    const url = new URL(window.location.href);
+    for (const [key, value] of Object.entries(values)) {
+      if (value === null) url.searchParams.delete(key);
+      else url.searchParams.set(key, value);
+    }
+    window.history.replaceState(null, '', url);
+  }
 
+  // Мобильное меню: кнопка открывает список ссылок и меняет свою подпись.
   function initMenu() {
-    var button = document.querySelector('.menu-button');
-    var nav = document.getElementById('main-nav');
+    const button = document.querySelector('.menu-button');
+    const nav = document.getElementById('main-nav');
     if (!button || !nav) return;
-    button.addEventListener('click', function () {
-      var open = button.getAttribute('aria-expanded') !== 'true';
+    function setOpen(open) {
       button.setAttribute('aria-expanded', String(open));
       button.setAttribute('aria-label', open ? 'Закрыть меню' : 'Открыть меню');
       nav.classList.toggle('is-open', open);
-    });
-    nav.addEventListener('click', function (event) {
-      if (event.target.tagName === 'A') {
-        button.setAttribute('aria-expanded', 'false');
-        nav.classList.remove('is-open');
-      }
+    }
+    button.addEventListener('click', () => setOpen(button.getAttribute('aria-expanded') !== 'true'));
+    nav.addEventListener('click', event => {
+      if (event.target.tagName === 'A') setOpen(false);
     });
   }
 
-  /* ---------- Конвертер ---------- */
-
-  function fillUnitSelect(select) {
-    if (!data || select.options.length) return;
-    data.categories.forEach(function (category) {
-      var group = el('optgroup');
+  // Заполняем оба списка конвертера. В PHP-версии варианты уже есть в HTML.
+  function fillUnitSelects(from, to) {
+    if (!data) return;
+    for (const category of data.categories) {
+      const group = el('optgroup');
       group.label = category.name;
       group.dataset.category = category.slug;
-      unitsOf(category.slug).forEach(function (unit) {
-        var option = el('option', '', unit.name + ' (' + unit.symbol + ')');
+      for (const unit of unitsOf(category.slug)) {
+        const option = el('option', '', unit.name + ' (' + unit.symbol + ')');
         option.value = unit.slug;
-        option.dataset.factor = unit.factor;
-        option.dataset.offset = unit.offset;
-        option.dataset.symbol = unit.symbol;
-        option.dataset.category = unit.category;
-        option.dataset.name = unit.name;
-        option.dataset.search = unit.name_en + ' ' + unit.symbol_intl;
-        group.appendChild(option);
-      });
-      select.appendChild(group);
-    });
+        const { factor, offset, symbol, name } = unit;
+        Object.assign(option.dataset, {
+          factor, offset, symbol, name, category: unit.category,
+          search: unit.name_en + ' ' + unit.symbol_intl
+        });
+        group.append(option);
+      }
+      from.append(group);
+      to.append(group.cloneNode(true));
+    }
   }
 
+  // Читаем коэффициенты из выбранного варианта формы.
   function optionUnit(option) {
     return {
-      slug: option.value,
       factor: parseFloat(option.dataset.factor),
       offset: parseFloat(option.dataset.offset),
       symbol: option.dataset.symbol,
@@ -146,44 +157,44 @@
     };
   }
 
+  // Конвертер: ввод, выбор единиц, результат и сообщения об ошибках.
   function initConverter() {
-    var form = document.querySelector('[data-converter]');
+    const form = document.querySelector('[data-converter]');
     if (!form) return;
-    var input = form.elements.value;
-    var from = form.elements.from;
-    var to = form.elements.to;
-    var result = document.querySelector('[data-result]');
-    var resultValue = document.querySelector('[data-result-value]');
-    var resultFormula = document.querySelector('[data-result-formula]');
-    var error = document.querySelector('[data-error]');
+    const { value: input, from, to } = form.elements;
+    const result = document.querySelector('[data-result]');
+    const resultValue = document.querySelector('[data-result-value]');
+    const resultFormula = document.querySelector('[data-result-formula]');
+    const error = document.querySelector('[data-error]');
 
-    fillUnitSelect(from);
-    fillUnitSelect(to);
+    fillUnitSelects(from, to);
     if (!from.options.length || !to.options.length) return;
 
-    var query = params();
+    // Восстанавливаем значения из ссылки в статической версии.
     if (data) {
-      if (query.get('value') !== null) input.value = query.get('value');
-      if (query.get('from') && findUnit(query.get('from'))) from.value = query.get('from');
-      else if (!query.get('from')) from.value = 'metre';
-      if (query.get('to') && findUnit(query.get('to'))) to.value = query.get('to');
-      else if (!query.get('to')) to.value = 'centimetre';
+      const query = params();
+      input.value = query.get('value') ?? input.value;
+      const source = query.get('from') || 'metre';
+      const target = query.get('to') || 'centimetre';
+      if (findUnit(source)) from.value = source;
+      if (findUnit(target)) to.value = target;
     }
 
-    /* В списке «В» доступны только единицы той же категории, что и «Из». */
+    // В списке «В» оставляем только категорию выбранной единицы «Из».
     function syncTargetOptions() {
-      var category = from.selectedOptions[0].dataset.category;
-      var firstAllowed = null;
-      Array.prototype.forEach.call(to.options, function (option) {
-        var allowed = option.dataset.category === category;
-        option.disabled = !allowed;
-        option.hidden = !allowed;
-        if (allowed && option.value !== from.value && !firstAllowed) firstAllowed = option;
-      });
-      Array.prototype.forEach.call(to.querySelectorAll('optgroup'), function (group) {
+      const category = from.selectedOptions[0].dataset.category;
+      for (const group of to.querySelectorAll('optgroup')) {
         group.hidden = group.dataset.category !== category;
-      });
-      if (to.selectedOptions[0].disabled && firstAllowed) to.value = firstAllowed.value;
+        for (const option of group.children) {
+          option.disabled = group.hidden;
+          option.hidden = group.hidden;
+        }
+      }
+      if (!to.selectedOptions[0] || to.selectedOptions[0].disabled) {
+        const allowed = Array.from(to.options).filter(option => !option.disabled);
+        const firstDifferent = allowed.find(option => option.value !== from.value);
+        to.value = (firstDifferent || allowed[0]).value;
+      }
     }
 
     function showError(message) {
@@ -193,39 +204,40 @@
       result.hidden = true;
     }
 
+    // Проверяем ввод, считаем и записываем результат в HTML.
     function calculate() {
-      var value = parseNumber(input.value);
+      const value = parseNumber(input.value);
       if (input.value.trim() === '') return showError('Введите значение для конвертации.');
-      if (isNaN(value)) return showError('Значение должно быть числом, например 12,5 или -40.');
-      var source = optionUnit(from.selectedOptions[0]);
-      var target = optionUnit(to.selectedOptions[0]);
+      if (!Number.isFinite(value)) return showError('Введите конечное число, например 12,5 или -40.');
+      const source = optionUnit(from.selectedOptions[0]);
+      const target = optionUnit(to.selectedOptions[0]);
       if (source.category !== target.category) return showError('Единицы должны относиться к одной категории.');
       if (source.category === 'temperature' && value * source.factor + source.offset < 0) {
         return showError('Температура не может быть ниже абсолютного нуля (0 К).');
       }
+      const converted = convert(value, source, target);
+      if (!Number.isFinite(converted)) return showError('Результат слишком велик. Уменьшите исходное значение.');
       input.removeAttribute('aria-invalid');
       error.hidden = true;
       resultValue.textContent = formatNumber(value) + ' ' + source.symbol + ' = ' +
-        formatNumber(convert(value, source, target)) + ' ' + target.symbol;
+        formatNumber(converted) + ' ' + target.symbol;
       resultFormula.textContent = 'Формула: ' + relationText(source, target);
       result.hidden = false;
     }
 
-    from.addEventListener('change', function () { syncTargetOptions(); calculate(); });
+    // Запускаем расчёт при смене единиц и отправке формы.
+    from.addEventListener('change', () => {
+      syncTargetOptions();
+      calculate();
+    });
     to.addEventListener('change', calculate);
-    input.addEventListener('input', function () {
+    input.addEventListener('input', () => {
       if (input.getAttribute('aria-invalid') === 'true') calculate();
     });
-    form.addEventListener('submit', function (event) {
+    form.addEventListener('submit', event => {
       event.preventDefault();
       calculate();
-      if (window.history.replaceState) {
-        var url = new URL(window.location.href);
-        url.searchParams.set('value', input.value);
-        url.searchParams.set('from', from.value);
-        url.searchParams.set('to', to.value);
-        window.history.replaceState(null, '', url);
-      }
+      saveParams({ value: input.value, from: from.value, to: to.value });
     });
 
     syncTargetOptions();
@@ -233,188 +245,158 @@
     initUnitSheet(from, to);
   }
 
-  /* ---------- Выбор единицы на телефоне: нижняя панель ----------
-     Исходные <select> остаются источником значений и частью формы: панель строится
-     из их option/optgroup, выбор записывается в select и вызывает обычное событие change.
-     На компьютере и в браузерах без <dialog> работает стандартный select. */
+  // Мобильный выбор: панель показывает варианты из обычных полей select.
 
   function optionName(option) {
     return option.dataset.name || option.textContent.replace(/\s*\([^()]*\)\s*$/, '');
   }
 
   function initUnitSheet(from, to) {
-    var dialog = el('dialog', 'unit-sheet');
+    const dialog = el('dialog', 'unit-sheet');
     if (!window.matchMedia || typeof dialog.showModal !== 'function') return;
-    var mobile = window.matchMedia('(max-width: 600px), (hover: none) and (pointer: coarse)');
-    var reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
-    var titles = { from: 'Из какой единицы', to: 'В какую единицу' };
+    const mobile = window.matchMedia('(max-width: 600px), (hover: none) and (pointer: coarse)');
+    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
 
+    // Разметка панели: заголовок, поиск, список и сообщение без результатов.
     dialog.setAttribute('aria-labelledby', 'unit-sheet-title');
-    var backdrop = el('div', 'unit-sheet__backdrop');
-    var panel = el('div', 'unit-sheet__panel');
-    var header = el('div', 'unit-sheet__header');
-    var title = el('h2', 'unit-sheet__title');
-    title.id = 'unit-sheet-title';
-    var closeButton = el('button', 'unit-sheet__close');
-    closeButton.type = 'button';
-    closeButton.setAttribute('aria-label', 'Закрыть');
-    closeButton.appendChild(icon('close'));
-    header.appendChild(title);
-    header.appendChild(closeButton);
+    dialog.innerHTML = `
+      <div class="unit-sheet__backdrop"></div>
+      <div class="unit-sheet__panel">
+        <div class="unit-sheet__header">
+          <h2 class="unit-sheet__title" id="unit-sheet-title"></h2>
+          <button class="unit-sheet__close" type="button" aria-label="Закрыть"></button>
+        </div>
+        <label class="search unit-sheet__search">
+          <span class="visually-hidden">Поиск единицы</span>
+          <input class="field__control" type="search" placeholder="Название или обозначение"
+                 autocomplete="off" spellcheck="false" enterkeyhint="search" aria-controls="unit-sheet-list">
+        </label>
+        <p class="visually-hidden" role="status"></p>
+        <div class="unit-sheet__list" id="unit-sheet-list">
+          <div class="empty-state unit-sheet__empty" hidden>
+            <p class="empty-state__title">Ничего не найдено</p>
+            <p class="unit-sheet__empty-text"></p>
+            <button class="button button--secondary" type="button">Очистить поиск</button>
+          </div>
+        </div>
+      </div>`;
+    const backdrop = dialog.querySelector('.unit-sheet__backdrop');
+    const title = dialog.querySelector('h2');
+    const closeButton = dialog.querySelector('.unit-sheet__close');
+    const search = dialog.querySelector('input');
+    const status = dialog.querySelector('[role="status"]');
+    const list = dialog.querySelector('.unit-sheet__list');
+    const empty = list.querySelector('.unit-sheet__empty');
+    const emptyText = empty.querySelector('.unit-sheet__empty-text');
+    const clearButton = empty.querySelector('button');
+    closeButton.append(icon('close'));
+    search.before(icon('search', 'search__icon'));
+    document.body.append(dialog);
 
-    var searchBox = el('label', 'search unit-sheet__search');
-    searchBox.appendChild(el('span', 'visually-hidden', 'Поиск единицы'));
-    searchBox.appendChild(icon('search', 'search__icon'));
-    var search = el('input', 'field__control');
-    search.type = 'search';
-    search.placeholder = 'Название или обозначение';
-    search.autocomplete = 'off';
-    search.spellcheck = false;
-    search.setAttribute('enterkeyhint', 'search');
-    search.setAttribute('aria-controls', 'unit-sheet-list');
-    searchBox.appendChild(search);
+    let active = null;
+    let closeTimer = null;
+    let pageScroll = 0;
 
-    var status = el('p', 'visually-hidden');
-    status.setAttribute('role', 'status');
-    var list = el('div', 'unit-sheet__list');
-    list.id = 'unit-sheet-list';
-
-    var empty = el('div', 'empty-state unit-sheet__empty');
-    empty.hidden = true;
-    var emptyTitle = el('p', 'empty-state__title', 'Ничего не найдено');
-    var emptyText = el('p', 'unit-sheet__empty-text');
-    var clearButton = el('button', 'button button--secondary', 'Очистить поиск');
-    clearButton.type = 'button';
-    empty.appendChild(emptyTitle);
-    empty.appendChild(emptyText);
-    empty.appendChild(clearButton);
-    list.appendChild(empty);
-
-    panel.appendChild(header);
-    panel.appendChild(searchBox);
-    panel.appendChild(status);
-    panel.appendChild(list);
-    dialog.appendChild(backdrop);
-    dialog.appendChild(panel);
-    document.body.appendChild(dialog);
-
-    var active = null;      // { select, trigger } открытого поля
-    var closeTimer = null;
-    var pageScroll = 0;
-
-    /* Кнопки-поля создаются на месте select; label их подписывает, select скрывается. */
-    var fields = [from, to].map(function (select) {
-      var label = select.closest('.field').querySelector('.field__label');
+    // На телефоне вместо выпадающего списка показываем кнопку с выбранной единицей.
+    const fields = [from, to].map(select => {
+      const label = select.closest('.field').querySelector('.field__label');
       label.id = 'unit-' + select.name + '-label';
-      var trigger = el('button', 'field__control unit-trigger');
+      const trigger = el('button', 'field__control unit-trigger');
       trigger.type = 'button';
       trigger.id = 'unit-' + select.name + '-trigger';
       trigger.setAttribute('aria-haspopup', 'dialog');
       trigger.setAttribute('aria-expanded', 'false');
       trigger.setAttribute('aria-labelledby', label.id + ' ' + trigger.id);
-      var name = el('span', 'unit-trigger__name');
-      var symbol = el('span', 'symbol unit-trigger__symbol');
-      trigger.appendChild(name);
-      trigger.appendChild(symbol);
-      trigger.appendChild(icon('chevron-down', 'unit-trigger__chevron'));
-      var field = { select: select, trigger: trigger, name: name, symbol: symbol };
-      trigger.addEventListener('click', function () { open(field); });
+      const name = el('span', 'unit-trigger__name');
+      const symbol = el('span', 'symbol unit-trigger__symbol');
+      trigger.append(name, symbol, icon('chevron-down', 'unit-trigger__chevron'));
+      const field = { select, trigger, name, symbol };
+      trigger.addEventListener('click', () => open(field));
       select.addEventListener('change', updateTriggers);
       return field;
     });
 
     function updateTriggers() {
-      fields.forEach(function (field) {
-        var option = field.select.selectedOptions[0];
+      for (const field of fields) {
+        const option = field.select.selectedOptions[0];
         field.name.textContent = option ? optionName(option) : '';
         field.symbol.textContent = option ? option.dataset.symbol : '';
-      });
+      }
     }
 
-    /* Подключение к label: в мобильном режиме кнопка стоит перед select и становится
-       подписанным элементом; на компьютере её нет в DOM, и label снова относится к select. */
+    // При смене ширины переключаемся между кнопками и обычными списками.
     function applyMode() {
       if (!mobile.matches && active) finish();
-      fields.forEach(function (field) {
+      for (const field of fields) {
         if (mobile.matches) {
-          field.select.parentNode.insertBefore(field.trigger, field.select);
+          field.select.before(field.trigger);
           field.select.hidden = true;
         } else {
           field.trigger.remove();
           field.select.hidden = false;
         }
-      });
+      }
       updateTriggers();
     }
 
+    // Ищем по названию, обозначению и категории единицы.
     function matches(option, query) {
-      if (!query) return true;
-      var text = normalizeText([optionName(option), option.dataset.symbol, option.dataset.search || '', option.textContent, option.parentNode.label].join(' '));
-      return text.indexOf(query) !== -1;
+      const text = [optionName(option), option.dataset.symbol, option.dataset.search, option.textContent, option.parentNode.label];
+      return normalizeText(text.join(' ')).includes(query);
     }
 
     function optionRow(option, meta) {
-      var item = el('li');
-      var button = el('button', 'unit-sheet__option');
+      const item = el('li');
+      const button = el('button', 'unit-sheet__option');
       button.type = 'button';
       button.dataset.value = option.value;
-      var text = el('span', 'unit-sheet__option-text');
+      const text = el('span', 'unit-sheet__option-text');
       text.appendChild(el('span', 'unit-sheet__option-name', optionName(option)));
       if (meta) text.appendChild(el('span', 'unit-sheet__option-meta', meta));
-      button.appendChild(text);
-      button.appendChild(el('span', 'symbol', option.dataset.symbol));
-      button.appendChild(icon('check', 'unit-sheet__check'));
+      button.append(text, el('span', 'symbol', option.dataset.symbol), icon('check', 'unit-sheet__check'));
       if (option.value === active.select.value) button.setAttribute('aria-current', 'true');
       item.appendChild(button);
       return item;
     }
 
-    /* «Из» — все категории с заголовками; «В» — только категория единицы «Из».
-       При поиске — плоский список совпадений с названием категории в каждой строке. */
+    // Без запроса выводим группы. При поиске собираем совпадения в один список.
     function render() {
-      var query = normalizeText(search.value);
-      var category = active.select === to ? from.selectedOptions[0].dataset.category : null;
-      var flat = el('ul', 'unit-sheet__options');
-      var count = 0;
-      Array.prototype.slice.call(list.children).forEach(function (child) {
-        if (child !== empty) child.remove();
-      });
-
-      Array.prototype.forEach.call(active.select.querySelectorAll('optgroup'), function (group) {
-        if (category && group.dataset.category !== category) return;
-        var options = Array.prototype.filter.call(group.querySelectorAll('option'), function (option) {
-          return matches(option, query);
-        });
-        if (!options.length) return;
+      const query = normalizeText(search.value);
+      const results = [];
+      const flat = el('ul', 'unit-sheet__options');
+      let count = 0;
+      for (const group of active.select.querySelectorAll('optgroup')) {
+        if (group.hidden) continue;
+        const options = Array.from(group.children).filter(option => !query || matches(option, query));
+        if (!options.length) continue;
         count += options.length;
         if (query) {
-          options.forEach(function (option) { flat.appendChild(optionRow(option, group.label)); });
-          return;
+          for (const option of options) flat.append(optionRow(option, group.label));
+          continue;
         }
-        var section = el('section', 'unit-sheet__group');
-        var heading = el('h3', 'unit-sheet__group-title', group.label);
+        const section = el('section', 'unit-sheet__group');
+        const heading = el('h3', 'unit-sheet__group-title', group.label);
         heading.id = 'unit-sheet-group-' + group.dataset.category;
         section.setAttribute('aria-labelledby', heading.id);
-        var ul = el('ul', 'unit-sheet__options');
-        options.forEach(function (option) { ul.appendChild(optionRow(option)); });
-        section.appendChild(heading);
-        section.appendChild(ul);
-        list.insertBefore(section, empty);
-      });
-      if (flat.children.length) list.insertBefore(flat, empty);
-
+        const ul = el('ul', 'unit-sheet__options');
+        for (const option of options) ul.append(optionRow(option));
+        section.append(heading, ul);
+        results.push(section);
+      }
+      if (query && count) results.push(flat);
+      list.replaceChildren(...results, empty);
       empty.hidden = count !== 0;
       emptyText.textContent = 'По запросу «' + search.value.trim() + '» единиц нет. Попробуйте другое название или обозначение.';
-      status.textContent = query ? 'Найдено: ' + count + ' ' + plural(count, 'единица', 'единицы', 'единиц') : '';
+      status.textContent = query ? 'Найдено: ' + unitCount(count) : '';
     }
 
     function rows() {
-      return Array.prototype.slice.call(list.querySelectorAll('.unit-sheet__option'));
+      return Array.from(list.querySelectorAll('.unit-sheet__option'));
     }
 
-    /* Высота панели следует за видимой областью: экранная клавиатура её уменьшает. */
+    // Подстраиваем панель под экранную клавиатуру и блокируем прокрутку фона.
     function fitViewport() {
-      var viewport = window.visualViewport;
+      const viewport = window.visualViewport;
       if (!viewport) return;
       dialog.style.top = viewport.offsetTop + 'px';
       dialog.style.height = viewport.height + 'px';
@@ -433,11 +415,11 @@
       window.scrollTo(0, pageScroll);
     }
 
+    // Открываем панель и переводим фокус на текущую единицу.
     function open(field) {
       if (active) return;
-      window.clearTimeout(closeTimer);
       active = field;
-      title.textContent = titles[field.select.name];
+      title.textContent = field.select === from ? 'Из какой единицы' : 'В какую единицу';
       search.value = '';
       render();
       lockPage();
@@ -449,18 +431,19 @@
       dialog.showModal();
       field.trigger.setAttribute('aria-expanded', 'true');
 
-      /* Фокус — на текущий выбор (без клавиатуры); строка — в середине списка. */
-      var current = list.querySelector('[aria-current="true"]') || rows()[0];
+      const current = list.querySelector('[aria-current="true"]') || rows()[0];
       if (current) {
         current.focus({ preventScroll: true });
         list.scrollTop = current.offsetTop - (list.clientHeight - current.offsetHeight) / 2;
       }
-      window.requestAnimationFrame(function () {
-        window.requestAnimationFrame(function () { dialog.classList.add('is-open'); });
+      window.requestAnimationFrame(() => {
+        window.requestAnimationFrame(() => {
+          if (active === field && closeTimer === null) dialog.classList.add('is-open');
+        });
       });
     }
 
-    /* value === null — отмена: значение select не меняется. */
+    // При выборе обновляем select. После анимации возвращаем фокус и прокрутку.
     function close(value) {
       if (!active || closeTimer) return;
       if (value !== null && value !== active.select.value) {
@@ -475,7 +458,7 @@
       window.clearTimeout(closeTimer);
       closeTimer = null;
       if (!active) return;
-      var trigger = active.trigger;
+      const trigger = active.trigger;
       active = null;
       dialog.classList.remove('is-open');
       if (dialog.open) dialog.close();
@@ -488,33 +471,34 @@
       if (trigger.isConnected) trigger.focus({ preventScroll: true });
     }
 
-    list.addEventListener('click', function (event) {
-      var row = event.target.closest('.unit-sheet__option');
+    // Действия в панели: выбрать, отменить, найти или очистить поиск.
+    list.addEventListener('click', event => {
+      const row = event.target.closest('.unit-sheet__option');
       if (row) close(row.dataset.value);
     });
-    closeButton.addEventListener('click', function () { close(null); });
-    backdrop.addEventListener('click', function () { close(null); });
-    dialog.addEventListener('cancel', function (event) {
+    closeButton.addEventListener('click', () => close(null));
+    backdrop.addEventListener('click', () => close(null));
+    dialog.addEventListener('cancel', event => {
       event.preventDefault();
       close(null);
     });
     /* Браузер может закрыть диалог сам (повторный Escape) — приводим состояние в порядок. */
-    dialog.addEventListener('close', function () { if (active) finish(); });
-    search.addEventListener('input', function () {
+    dialog.addEventListener('close', finish);
+    search.addEventListener('input', () => {
       render();
       list.scrollTop = 0;
     });
-    clearButton.addEventListener('click', function () {
+    clearButton.addEventListener('click', () => {
       search.value = '';
       render();
       search.focus();
     });
 
-    /* Клавиатура: стрелки между строками, Tab не выходит за пределы панели. */
-    dialog.addEventListener('keydown', function (event) {
-      var items = rows();
-      var index = items.indexOf(document.activeElement);
-      var next = null;
+    // Клавиатура: стрелки перемещают фокус по списку, Tab — по частям панели.
+    dialog.addEventListener('keydown', event => {
+      const items = rows();
+      const index = items.indexOf(document.activeElement);
+      let next = null;
       /* Escape закрывает сразу, даже из поля поиска (иначе браузер лишь очищает его). */
       if (event.key === 'Escape') {
         event.preventDefault();
@@ -529,9 +513,9 @@
         next = event.key === 'Home' ? items[0] : items[items.length - 1];
       } else if (event.key === 'Tab') {
         /* Цикл: закрыть → поиск → список (одна позиция, внутри — стрелки) → закрыть. */
-        var listStop = index !== -1 ? items[index] : list.querySelector('[aria-current="true"]') || items[0];
-        var cycle = [closeButton, search, empty.hidden ? listStop : clearButton];
-        var position = index !== -1 ? 2 : cycle.indexOf(document.activeElement);
+        const listStop = index !== -1 ? items[index] : list.querySelector('[aria-current="true"]') || items[0];
+        const cycle = [closeButton, search, empty.hidden ? listStop : clearButton];
+        const position = index !== -1 ? 2 : cycle.indexOf(document.activeElement);
         next = cycle[(position + (event.shiftKey ? cycle.length - 1 : 1)) % cycle.length];
       }
       if (next) {
@@ -546,96 +530,89 @@
     applyMode();
   }
 
-  /* ---------- Главная: карточки категорий ---------- */
-
+  // Главная: создаём ссылку в каталог для каждой категории.
   function initCategoryGrid() {
-    var grid = document.querySelector('[data-category-grid]');
-    if (!grid || !data || grid.children.length) return;
-    data.categories.forEach(function (category) {
-      var count = unitsOf(category.slug).length;
-      var card = el('a', 'category-card');
+    const grid = document.querySelector('[data-category-grid]');
+    if (!grid || !data) return;
+    for (const category of data.categories) {
+      const count = unitsOf(category.slug).length;
+      const card = el('a', 'category-card');
       card.href = 'catalog.html?category=' + category.slug;
-      var iconBox = el('span', 'category-card__icon');
-      iconBox.appendChild(icon(category.icon));
-      card.appendChild(iconBox);
-      card.appendChild(el('span', 'category-card__name', category.name));
-      card.appendChild(el('span', 'category-card__count', count + ' ' + plural(count, 'единица', 'единицы', 'единиц')));
-      grid.appendChild(card);
-    });
+      const iconBox = el('span', 'category-card__icon');
+      iconBox.append(icon(category.icon));
+      card.append(iconBox, el('span', 'category-card__name', category.name),
+        el('span', 'category-card__count', unitCount(count)));
+      grid.append(card);
+    }
   }
 
-  /* ---------- Каталог: поиск и фильтр ---------- */
-
+  // Каталог: заполняем таблицу и обновляем её при изменении фильтров.
   function initCatalog() {
-    var form = document.querySelector('[data-catalog-filters]');
+    const form = document.querySelector('[data-catalog-filters]');
     if (!form) return;
-    var categorySelect = form.elements.category;
+    const categorySelect = form.elements.category;
 
     /* PHP-версия: фильтрация выполняется SQL-запросом на сервере. */
     if (!data) {
       if (form.hasAttribute('data-autosubmit')) {
-        categorySelect.addEventListener('change', function () { form.submit(); });
+        categorySelect.addEventListener('change', () => form.submit());
       }
       return;
     }
 
-    var rows = document.querySelector('[data-unit-rows]');
-    var summary = document.querySelector('[data-catalog-summary]');
-    var empty = document.querySelector('[data-empty-state]');
-    var search = form.elements.q;
+    const rows = document.querySelector('[data-unit-rows]');
+    const summary = document.querySelector('[data-catalog-summary]');
+    const empty = document.querySelector('[data-empty-state]');
+    const search = form.elements.q;
 
-    data.categories.forEach(function (category) {
-      var option = el('option', '', category.name);
+    // Один пункт на категорию и одна строка на единицу справочника.
+    for (const category of data.categories) {
+      const option = el('option', '', category.name);
       option.value = category.slug;
-      categorySelect.appendChild(option);
-    });
+      categorySelect.append(option);
+    }
 
-    data.units.forEach(function (unit) {
-      var category = findCategory(unit.category);
-      var tr = el('tr');
-      tr.dataset.category = unit.category;
-      tr.dataset.search = normalizeText([unit.name, unit.name_en, unit.symbol, unit.symbol_intl].join(' '));
-      var nameCell = el('td');
-      var link = el('a', '', unit.name);
+    for (const unit of data.units) {
+      const row = rows.insertRow();
+      row.dataset.category = unit.category;
+      row.dataset.search = normalizeText([unit.name, unit.name_en, unit.symbol, unit.symbol_intl].join(' '));
+      const link = el('a', '', unit.name);
       link.href = 'unit.html?id=' + unit.slug;
-      nameCell.appendChild(link);
-      var symbolCell = el('td');
-      symbolCell.appendChild(el('span', 'symbol', unit.symbol));
-      tr.appendChild(nameCell);
-      tr.appendChild(symbolCell);
-      tr.appendChild(el('td', '', category.name));
-      tr.appendChild(el('td', 'unit-table__factor', formatNumber(unit.factor)));
-      rows.appendChild(tr);
-    });
+      row.insertCell().append(link);
+      row.insertCell().append(el('span', 'symbol', unit.symbol));
+      row.insertCell().textContent = findCategory(unit.category).name;
+      row.append(el('td', 'unit-table__factor', formatNumber(unit.factor)));
+    }
 
-    var query = params();
+    const query = params();
     search.value = query.get('q') || '';
-    if (query.get('category') && findCategory(query.get('category'))) categorySelect.value = query.get('category');
+    const initialCategory = query.get('category');
+    if (findCategory(initialCategory)) categorySelect.value = initialCategory;
 
+    // Оставляем совпадения, обновляем счётчик и сохраняем фильтры в адресе.
     function apply() {
-      var text = normalizeText(search.value);
-      var category = categorySelect.value;
-      var visible = 0;
-      Array.prototype.forEach.call(rows.rows, function (tr) {
-        var match = (!category || tr.dataset.category === category) && (!text || tr.dataset.search.indexOf(text) !== -1);
-        tr.hidden = !match;
+      const text = normalizeText(search.value);
+      const category = categorySelect.value;
+      let visible = 0;
+      for (const row of rows.rows) {
+        const match = (!category || row.dataset.category === category) && row.dataset.search.includes(text);
+        row.hidden = !match;
         if (match) visible += 1;
-      });
-      summary.textContent = 'Найдено: ' + visible + ' ' + plural(visible, 'единица', 'единицы', 'единиц') +
+      }
+      summary.textContent = 'Найдено: ' + unitCount(visible) +
         (category ? ' в категории «' + findCategory(category).name + '»' : '');
       empty.hidden = visible !== 0;
       rows.parentElement.hidden = visible === 0;
-
-      var url = new URL(window.location.href);
-      if (text) url.searchParams.set('q', search.value.trim()); else url.searchParams.delete('q');
-      if (category) url.searchParams.set('category', category); else url.searchParams.delete('category');
-      window.history.replaceState(null, '', url);
+      saveParams({ q: search.value.trim() || null, category: category || null });
     }
 
     search.addEventListener('input', apply);
     categorySelect.addEventListener('change', apply);
-    form.addEventListener('submit', function (event) { event.preventDefault(); apply(); });
-    document.querySelector('[data-reset-filters]').addEventListener('click', function () {
+    form.addEventListener('submit', event => {
+      event.preventDefault();
+      apply();
+    });
+    document.querySelector('[data-reset-filters]').addEventListener('click', () => {
       search.value = '';
       categorySelect.value = '';
       apply();
@@ -644,23 +621,23 @@
     apply();
   }
 
-  /* ---------- Карточка единицы ---------- */
-
+  // Карточка единицы: читаем ID из ссылки и находим запись в справочнике.
   function initUnitPage() {
-    var card = document.querySelector('[data-unit-detail]');
+    const card = document.querySelector('[data-unit-detail]');
     if (!card || !data) return;
-    var unit = findUnit(params().get('id') || 'metre');
+    const unit = findUnit(params().get('id') || 'metre');
     if (!unit) {
       document.querySelector('[data-unit-missing]').hidden = false;
       document.title = 'Единица не найдена — Мера';
       return;
     }
-    var category = findCategory(unit.category);
-    var base = findUnit(category.base);
+    // Заполняем подготовленные поля HTML.
+    const category = findCategory(unit.category);
+    const base = findUnit(category.base);
     document.title = unit.name + ' — Мера';
     card.querySelector('[data-unit-name]').textContent = unit.name;
     card.querySelector('[data-unit-symbol]').textContent = 'Обозначение: ' + unit.symbol;
-    var categoryLink = card.querySelector('[data-unit-category]');
+    const categoryLink = card.querySelector('[data-unit-category]');
     categoryLink.textContent = 'Категория: ' + category.name;
     categoryLink.href = 'catalog.html?category=' + category.slug;
     card.querySelector('[data-unit-description]').textContent = unit.description;
@@ -669,18 +646,17 @@
     card.querySelector('[data-unit-base-formula]').textContent =
       unit.slug === base.slug ? 'Базовая единица категории' : relationText(unit, base);
 
-    var list = card.querySelector('[data-unit-relations]');
-    unitsOf(category.slug).forEach(function (other) {
-      if (other.slug === unit.slug) return;
-      list.appendChild(el('li', '', relationText(unit, other)));
-    });
-
-    var target = unit.slug === base.slug ? unitsOf(category.slug)[1] : base;
+    // Добавляем формулы для соседних единиц и ссылку в конвертер.
+    const list = card.querySelector('[data-unit-relations]');
+    const otherUnits = unitsOf(category.slug).filter(other => other !== unit);
+    for (const other of otherUnits) list.append(el('li', '', relationText(unit, other)));
+    const target = unit === base ? otherUnits[0] || base : base;
     card.querySelector('[data-unit-convert]').href =
       'index.html?value=1&from=' + unit.slug + '&to=' + target.slug;
     card.hidden = false;
   }
 
+  // Каждый блок запускается, если на открытой странице есть его разметка.
   initMenu();
   initCategoryGrid();
   initConverter();

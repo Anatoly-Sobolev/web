@@ -6,7 +6,8 @@
   <title>Каталог единиц — Мера</title>
   <link rel="stylesheet" href="css/style.css">
 </head>
-<body data-page="catalog">
+<body>
+  <!-- Шапка с навигацией и кнопкой мобильного меню. -->
   <header class="header">
     <div class="container header__content">
       <a class="logo" href="index.html"><svg class="icon" aria-hidden="true"><use href="img/icons.svg#ruler"></use></svg>Мера</a>
@@ -27,6 +28,7 @@
       <p>Найдите нужную единицу измерения по названию, обозначению или категории.</p>
     </section>
 
+    <!-- Фильтры: текстовый поиск и выбор категории. -->
     <form class="filters" data-catalog-filters role="search">
       <label class="field">
         <span class="field__label">Поиск по названию или обозначению</span>
@@ -37,12 +39,13 @@
       </label>
       <label class="field">
         <span class="field__label">Категория</span>
-        <select class="field__control" name="category" data-category-select>
+        <select class="field__control" name="category">
           <option value="">Все категории</option>
         </select>
       </label>
     </form>
 
+    <!-- JavaScript обновляет счётчик и видимые строки таблицы. -->
     <p class="catalog-summary" data-catalog-summary aria-live="polite"></p>
 
     <section class="table-card" aria-label="Единицы измерения">
@@ -52,6 +55,7 @@
         </thead>
         <tbody data-unit-rows></tbody>
       </table>
+      <!-- Этот блок появляется, когда фильтры не дали совпадений. -->
       <div class="empty-state" data-empty-state hidden>
         <svg class="icon empty-state__icon" aria-hidden="true"><use href="img/icons.svg#search"></use></svg>
         <p class="empty-state__title">Ничего не найдено</p>
@@ -62,6 +66,7 @@
   </main>
 
   <footer class="footer"><div class="container">© 2026 Мера — справочник единиц измерения</div></footer>
+  <!-- Сначала справочник, затем код, который его использует. -->
   <script src="js/units-data.js"></script>
   <script src="js/app.js"></script>
 </body>

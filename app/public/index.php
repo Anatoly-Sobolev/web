@@ -34,7 +34,7 @@ if ($units === []) {
 } elseif (trim($input['value']) === '') {
     $error = 'Введите значение для конвертации.';
 } elseif (($value = parse_number($input['value'])) === null) {
-    $error = 'Значение должно быть числом, например 12,5 или -40.';
+    $error = 'Введите конечное число, например 12,5 или -40.';
 } else {
     $from = $bySlug[$input['from']];
     $to = $bySlug[$input['to']];
@@ -42,10 +42,12 @@ if ($units === []) {
         $error = 'Единицы должны относиться к одной категории.';
     } elseif ($from['category_slug'] === 'temperature' && $value * $from['factor'] + $from['offset_si'] < 0) {
         $error = 'Температура не может быть ниже абсолютного нуля (0 К).';
+    } elseif (!is_finite($converted = convert_value($value, $from, $to))) {
+        $error = 'Результат слишком велик. Уменьшите исходное значение.';
     } else {
         $result = [
             'text' => format_number($value) . ' ' . $from['symbol'] . ' = '
-                . format_number(convert_value($value, $from, $to)) . ' ' . $to['symbol'],
+                . format_number($converted) . ' ' . $to['symbol'],
             'formula' => relation_text($from, $to),
         ];
     }
