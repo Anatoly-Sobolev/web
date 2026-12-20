@@ -2,6 +2,8 @@
 
 declare(strict_types=1);
 
+// Общий вход для PHP-страниц. Сначала задаём кодировку и подключаем модули.
+// Соединение с PostgreSQL открывается позже, при вызове repository().
 mb_internal_encoding('UTF-8');
 header('Content-Type: text/html; charset=UTF-8');
 

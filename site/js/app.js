@@ -5,6 +5,8 @@
 (function () {
   'use strict';
 
+  // Начните чтение с вызовов init… в конце файла. Каждый ищет свой блок на странице.
+  // Главная использует initConverter, каталог — initCatalog, карточка — initUnitPage.
   // Статический справочник загружается перед этим файлом.
   const data = window.MERA_DATA;
 
@@ -111,6 +113,7 @@
       if (value === null) url.searchParams.delete(key);
       else url.searchParams.set(key, value);
     }
+    // Обновляем ссылку без запроса к серверу. После перезагрузки параметры вернут выбранные значения.
     window.history.replaceState(null, '', url);
   }
 
@@ -159,6 +162,8 @@
   }
 
   // Читаем коэффициенты из выбранного варианта формы.
+  // У обеих версий одинаковые data-атрибуты. После заполнения списков расчёту
+  // уже не важно, взяты коэффициенты из файла или из базы.
   function optionUnit(option) {
     return {
       factor: parseFloat(option.dataset.factor),
@@ -188,6 +193,8 @@
     to.value = query.get('to') ?? 'centimetre';
 
     // В списке «В» оставляем только категорию выбранной единицы «Из».
+    // При ручной смене «Из» подбираем допустимый вариант «В». При открытии ссылки
+    // оставляем исходную пару, чтобы calculate() мог сообщить об ошибке в адресе.
     function syncTargetOptions(selectDefault) {
       const category = from.selectedOptions[0]?.dataset.category;
       for (const group of to.querySelectorAll('optgroup')) {
@@ -238,6 +245,8 @@
       saveParams({ value: input.value, from: from.value, to: to.value });
     }
 
+    // При вводе цифры меняется только ответ. Когда выбор подтверждён,
+    // обновляем ещё и адрес. preventDefault оставляет форму на той же странице.
     input.addEventListener('input', calculate);
     form.addEventListener('change', event => {
       if (event.target === from) syncTargetOptions(true);
@@ -301,6 +310,8 @@
     search.before(icon('search', 'search__icon'));
     document.body.append(dialog);
 
+    // Панель одна на два поля. В active храним поле, которое открыло её,
+    // чтобы обновить именно его и вернуть фокус на нужную кнопку.
     let active = null;
     let closeTimer = null;
     let pageScroll = 0;
@@ -455,6 +466,7 @@
       if (!active || closeTimer) return;
       if (value !== null && value !== active.select.value) {
         active.select.value = value;
+        // Оповещаем форму так же, как при выборе в обычном списке. Расчёт у них общий.
         active.select.dispatchEvent(new Event('change', { bubbles: true }));
       }
       dialog.classList.remove('is-open');
@@ -583,6 +595,7 @@
     for (const unit of data.units) {
       const row = rows.insertRow();
       row.dataset.category = unit.category;
+      // Перенос строки разделяет поля. Запрос не должен совпадать с концом одного поля и началом другого.
       row.dataset.search = normalizeText([unit.name, unit.name_en, unit.symbol, unit.symbol_intl].join('\n'));
       const link = el('a', '', unit.name);
       link.href = 'unit.html?id=' + unit.slug;
@@ -658,6 +671,8 @@
     const list = card.querySelector('[data-unit-relations]');
     const otherUnits = unitsOf(category.slug).filter(other => other !== unit);
     for (const other of otherUnits) list.append(el('li', '', relationText(unit, other)));
+    // Как и в unit.php, предлагаем перевод в базовую единицу. Для самой базовой
+    // берём первую другую единицу в её категории.
     const target = unit === base ? otherUnits[0] || base : base;
     card.querySelector('[data-unit-convert]').href =
       'index.html?value=1&from=' + unit.slug + '&to=' + target.slug;

@@ -5,6 +5,7 @@ declare(strict_types=1);
 // Проверка серверного окружения: NGINX → PHP (FastCGI) → PostgreSQL.
 require dirname(__DIR__) . '/src/bootstrap.php';
 
+// Этот блок доступен даже при сбое БД. По строке SAPI видно, как сервер запускает PHP.
 $checks = [
     'Веб-сервер' => $_SERVER['SERVER_SOFTWARE'] ?? 'неизвестно',
     'Виртуальный хост' => ($_SERVER['SERVER_NAME'] ?? '') . ':' . ($_SERVER['SERVER_PORT'] ?? ''),
@@ -14,6 +15,8 @@ $checks = [
     'Файл скрипта' => $_SERVER['SCRIPT_FILENAME'] ?? __FILE__,
 ];
 
+// Для сверки с psql выводим и текст запроса, и его результат.
+// У каждой категории берём число единиц и название той, которая отмечена как базовая.
 $demoSql = "SELECT c.name AS category, COUNT(u.id) AS units, MIN(u.name) FILTER (WHERE u.is_base) AS base_unit
 FROM categories c
 LEFT JOIN units u ON u.category_id = c.id

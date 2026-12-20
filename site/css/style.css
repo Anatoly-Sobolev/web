@@ -177,6 +177,7 @@ h2 { margin-bottom: 16px; font-size: 24px; line-height: 32px; font-weight: 600; 
 
 /* Конвертер */
 
+/* На широком экране все поля и кнопка стоят в один ряд. Раскладки для планшета и телефона идут в конце файла. */
 .converter {
   display: grid;
   grid-template-columns: 1.1fr 1fr 1fr auto;
@@ -200,6 +201,7 @@ h2 { margin-bottom: 16px; font-size: 24px; line-height: 32px; font-weight: 600; 
 
 /* Выбор единицы на телефоне: поле-кнопка. */
 
+/* При узком экране или сенсорном вводе app.js показывает эти кнопки вместо select. Сам выбор хранится в select. */
 .unit-trigger {
   min-height: 48px;
   padding: 0 12px 0 16px;

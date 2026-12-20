@@ -4,10 +4,13 @@ declare(strict_types=1);
 
 require dirname(__DIR__) . '/src/bootstrap.php';
 
+// Каталог. Из адреса читаем q (текст поиска) и category (код категории, например length).
 $repository = repository($config);
 $query = trim((string) ($_GET['q'] ?? ''));
 $category = (string) ($_GET['category'] ?? '');
 
+// Список категорий нужен и для формы, и для проверки кода из ссылки.
+// Неизвестный код сбрасываем. Оба фильтра передаём в один вызов search().
 try {
     $categories = $repository->categoriesWithCounts();
     $categoryNames = array_column($categories, 'name', 'slug');
@@ -19,6 +22,7 @@ try {
     render_database_error($error, $config);
 }
 
+// Один и тот же результат задаёт счётчик, строки таблицы и выбор сообщения при пустом списке.
 $found = count($units);
 
 render('layout-start', ['title' => 'Каталог единиц', 'active' => 'catalog']);
@@ -52,6 +56,7 @@ render('layout-start', ['title' => 'Каталог единиц', 'active' => 'c
       Найдено: <?= $found ?> <?= plural($found, 'единица', 'единицы', 'единиц') ?><?= $category !== '' ? ' в категории «' . e($categoryNames[$category]) . '»' : '' ?><?= $query !== '' ? ' по запросу «' . e($query) . '»' : '' ?>
     </p>
 
+    <!-- Каждая строка ведёт в unit.php. В ссылке передаём короткий код единицы. -->
     <section class="table-card" aria-label="Единицы измерения">
       <?php if ($found > 0): ?>
         <table class="unit-table">

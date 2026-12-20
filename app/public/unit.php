@@ -5,8 +5,10 @@ declare(strict_types=1);
 require dirname(__DIR__) . '/src/bootstrap.php';
 
 $repository = repository($config);
+// Параметр id в ссылке — строковый код (metre), а числовой ключ таблицы остаётся внутри БД.
 $slug = (string) ($_GET['id'] ?? '');
 
+// Сначала ищем выбранную единицу. Если она есть, запрашиваем её категорию для списка формул.
 try {
     $unit = $slug === '' ? null : $repository->findUnit($slug);
     $related = $unit ? $repository->search(categorySlug: $unit['category_slug']) : [];
@@ -14,6 +16,7 @@ try {
     render_database_error($error, $config);
 }
 
+// База ответила, но записи нет. Возвращаем 404 и завершаем страницу до вывода карточки.
 if ($unit === null) {
     http_response_code(404);
     render('layout-start', ['title' => 'Единица не найдена', 'active' => 'catalog']);
@@ -29,6 +32,7 @@ if ($unit === null) {
     exit;
 }
 
+// Отбираем базовую единицу и соседей. Саму единицу в списке сравнений не повторяем.
 $base = null;
 $others = [];
 foreach ($related as $item) {
@@ -39,6 +43,8 @@ foreach ($related as $item) {
         $others[] = $item;
     }
 }
+// Ссылка на конвертер ведёт к базовой единице. Для неё самой берём первого соседа,
+// а если в категории всего одна запись, оставляем обе стороны одинаковыми.
 $target = $base && !$unit['is_base'] ? $base : ($others[0] ?? $unit);
 
 render('layout-start', ['title' => $unit['name'], 'active' => 'catalog']);

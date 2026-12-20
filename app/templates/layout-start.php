@@ -1,6 +1,7 @@
 <?php
 /** @var string $title */
 /** @var string $active  home | catalog | '' */
+// Общая шапка. Страница передаёт название и ключ текущего раздела через render().
 $links = [
     'home' => ['/', 'Главная'],
     'catalog' => ['/catalog.php', 'Каталог'],

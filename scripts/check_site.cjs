@@ -7,6 +7,8 @@ const assert = require('node:assert/strict');
 const output = path.resolve(process.env.MERA_CHECK_DIR || '.local/review');
 fs.mkdirSync(output, { recursive: true });
 const checks = [];
+// Запоминаем результат каждого шага. Даже при ошибке продолжаем прогон,
+// чтобы в checks.json попали все неудачные сценарии.
 async function check(name, fn) {
   try { const detail = await fn(); checks.push({ name, ok: true, detail }); }
   catch (error) { checks.push({ name, ok: false, error: error.message }); }
@@ -76,6 +78,7 @@ async function checkConverter(page, url, label) {
       }
       const errors = [];
       page.on('pageerror', error => errors.push(error.message));
+      // Меняются адрес и расширение страниц. Проверки одинаковые для обеих версий.
       for (const server of ['static', 'php']) {
         const base = server === 'static' ? 'http://static.mera.localhost:8080/' : 'http://mera.localhost:8080/';
         const home = server === 'static' ? 'index.html' : '';
@@ -116,7 +119,9 @@ async function checkConverter(page, url, label) {
         for (const width of [1440,768,320,360]) for (const route of [home, catalog+'?q=метр&category=length',unit+'?id=fahrenheit']) {
           await check(`${name} ${server} width ${width} ${route || 'home'}`, async () => {
             await page.setViewportSize({width,height:1000});
-            assert.equal((await page.goto(base+route)).status(),200);
+            // При повторном открытии Firefox может получить 304 и показать страницу из кэша.
+            const response = await page.goto(base + route);
+            assert.ok([200, 304].includes(response.status()), `${response.status()} ${response.url()}`);
             const dimensions = await page.evaluate(() => ({viewport:innerWidth,body:document.documentElement.scrollWidth}));
             assert.ok(dimensions.body <= dimensions.viewport, JSON.stringify(dimensions));
             assert.equal(await page.locator('h1:visible').count(),1);
@@ -152,6 +157,7 @@ async function checkConverter(page, url, label) {
       }
       await check(`${name} JavaScript errors`,async () => assert.deepEqual(errors,[]));
       await context.close();
+      // Без JavaScript проверяем именно результат PHP, который браузер обычно пересчитывает при загрузке.
       const nojs = await browser.newContext({javaScriptEnabled:false});
       const fallback = await nojs.newPage();
       await checkConverter(fallback, 'http://mera.localhost:8080/', `${name} PHP without JavaScript`);

@@ -103,6 +103,8 @@ ABBREVIATIONS = {
 }
 
 
+# Report создаёт абзацы, таблицы и рисунки. Здесь задаём правила кафедры,
+# порядок вводных страниц, нумерацию и ссылки в оглавлении.
 class DepartmentReport(Report):
     def _setup(self):
         super()._setup()

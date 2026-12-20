@@ -8,6 +8,8 @@ const path = require('path');
 const root = path.join(__dirname, '..');
 const source = JSON.parse(fs.readFileSync(path.join(root, 'data', 'units.json'), 'utf8'));
 
+// Проверяем связи до записи файлов. Каждая единица должна знать свою категорию,
+// а базовая единица должна принадлежать этой же категории.
 const categorySlugs = new Set(source.categories.map((c) => c.slug));
 for (const unit of source.units) {
   if (!categorySlugs.has(unit.category)) throw new Error(`Неизвестная категория у ${unit.slug}`);
@@ -18,6 +20,7 @@ for (const category of source.categories) {
   }
 }
 
+// Для статической версии создаём объект, который app.js прочитает в браузере.
 const js = '/* Файл создан scripts/build_data.js из data/units.json. Не редактировать вручную. */\n' +
   `window.MERA_DATA = ${JSON.stringify(source, null, 2)};\n`;
 fs.writeFileSync(path.join(root, 'site', 'js', 'units-data.js'), js, 'utf8');
@@ -25,6 +28,8 @@ fs.writeFileSync(path.join(root, 'site', 'js', 'units-data.js'), js, 'utf8');
 const q = (value) => `'${String(value).replaceAll("'", "''")}'`;
 const n = (value) => String(Number(value));
 
+// Для PostgreSQL сначала заполняем категории, затем ищем их числовые id по slug.
+// Сценарий записывает SQL в файл. Саму базу он не открывает.
 let sql = '-- Начальные данные справочника «Мера».\n' +
   '-- Файл создан scripts/build_data.js из data/units.json.\n\n' +
   'BEGIN;\n\nTRUNCATE units, categories RESTART IDENTITY CASCADE;\n\n' +

@@ -49,6 +49,7 @@ function parse_number(string $text): ?float
     return is_finite($value) ? $value : null;
 }
 
+// Для счётчика подбираем окончание по последним цифрам. Отдельно учитываем 11–14.
 function plural(int $n, string $one, string $few, string $many): string
 {
     $mod10 = $n % 10;
@@ -66,6 +67,8 @@ function plural(int $n, string $one, string $few, string $many): string
 /** Та же формула и допуск при вычитании, что у convert() в site/js/app.js. */
 function convert_value(float $value, array $from, array $to): float
 {
+    // Масштаб меняем отношением коэффициентов. Разность сдвигов равна нулю
+    // для одинаковых шкал, поэтому маленькое число не теряется при прибавлении 273,15.
     $scaled = $value * ($from['factor'] / $to['factor']);
     $shift = ($from['offset_si'] - $to['offset_si']) / $to['factor'];
     $result = $scaled + $shift;
@@ -89,6 +92,7 @@ function relation_text(array $from, array $to): string
     return $text . ($b < 0 ? ' − ' : ' + ') . format_number(abs($b));
 }
 
+// Из ключей массива получаются переменные шаблона, например $title и $active.
 function render(string $template, array $data = []): void
 {
     extract($data, EXTR_SKIP);

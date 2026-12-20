@@ -15,6 +15,8 @@ $config = [
     'debug' => false,
 ];
 
+// Сначала применяем локальные настройки Windows. Ниже переменные окружения
+// из Docker Compose переопределяют их, например меняют адрес БД на db.
 $local = __DIR__ . '/local.php';
 if (is_file($local)) {
     $config = array_replace_recursive($config, require $local);

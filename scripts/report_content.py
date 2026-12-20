@@ -22,6 +22,8 @@ S4 = 'docs/lab-04/screenshots/'
 S5 = 'docs/lab-05/screenshots/'
 
 
+# У каждой работы свой конструктор labN. Он описывает содержание и получает
+# номера страниц из предыдущего прохода, а форматирование задаёт DepartmentReport.
 def lab1(pages):
     r = DepartmentReport(1, 'Создание прототипов веб-сайта', pages)
     r.title_page()
@@ -579,6 +581,7 @@ ORDER BY c.sort_order, c.name;''')
     return r
 
 
+# По номеру из командной строки build_reports.py находит функцию и путь готового отчёта.
 REPORTS = {
     '1': (lab1, 'docs/lab-01/Отчёт_ЛР1_Соболев.docx'),
     '2': (lab2, 'docs/lab-02/Отчёт_ЛР2_Соболев.docx'),

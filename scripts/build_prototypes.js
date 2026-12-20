@@ -15,6 +15,7 @@ const C = {
   okText: '#166534', err: '#fee2e2', errLine: '#fca5a5', errText: '#991b1b', note: '#fef9c3', noteLine: '#eab308',
 };
 
+// Идентификаторы связывают экраны. У каждого размера свой набор переходов.
 const PAGE = {
   map: 'map', states: 'states',
   home: { Mobile: 'screen-1', Tablet: 'screen-2', Desktop: 'screen-3' },
@@ -336,6 +337,7 @@ let pages = '';
 nextId = 2;
 const map = siteMap();
 pages += diagram(PAGE.map, '0. Карта сайта и переходы', map.xml, map.width, map.height);
+// Для каждой страницы рисуем три варианта, затем добавляем схему состояний.
 for (const [title, draw, key] of screens) {
   for (const [variant, width] of variants) {
     nextId = 1000 * (Object.keys(PAGE).indexOf(key) + 1) + 100 * variants.findIndex((v) => v[0] === variant);

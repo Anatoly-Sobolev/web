@@ -6,6 +6,7 @@ SET client_min_messages = warning;
 
 COMMENT ON DATABASE mera IS 'Справочник единиц измерения «Мера»';
 
+-- Схема для первоначального создания. Повторный запуск удалит текущие таблицы и их данные.
 DROP TABLE IF EXISTS units;
 DROP TABLE IF EXISTS categories;
 
@@ -22,6 +23,7 @@ CREATE TABLE categories (
 COMMENT ON TABLE categories IS 'Категории (типы) величин: длина, масса, время и т. д.';
 COMMENT ON COLUMN categories.dimension IS 'Размерность величины в СИ (L, M, T, Θ, L², L³)';
 
+-- category_id связывает запись с категорией. slug используется в ссылках на карточки.
 CREATE TABLE units (
     id          SERIAL         PRIMARY KEY,
     category_id INTEGER        NOT NULL REFERENCES categories (id) ON DELETE RESTRICT,
@@ -43,4 +45,5 @@ COMMENT ON COLUMN units.factor IS 'Множитель перевода в баз
 COMMENT ON COLUMN units.offset_si IS 'Сдвиг шкалы при переводе в СИ (для температурных шкал)';
 
 CREATE INDEX units_category_idx ON units (category_id, sort_order);
+-- Ограничение действует только на строки с is_base. В категории может быть не более одной базовой единицы.
 CREATE UNIQUE INDEX units_one_base_per_category ON units (category_id) WHERE is_base;

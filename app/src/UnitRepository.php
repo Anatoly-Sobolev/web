@@ -5,6 +5,8 @@ declare(strict_types=1);
 /** SQL-запросы к таблицам categories и units. */
 final class UnitRepository
 {
+    // Общий набор полей для списка и карточки. u — единица, c — её категория.
+    // Для вычислений в PHP передаём factor и offset_si как числа с плавающей точкой.
     private const UNIT_COLUMNS = 'u.id, u.slug, u.name, u.name_en, u.symbol, u.symbol_intl,
         u.factor::float8 AS factor, u.offset_si::float8 AS offset_si, u.description, u.is_base,
         c.slug AS category_slug, c.name AS category_name, c.dimension';
@@ -16,6 +18,7 @@ final class UnitRepository
     /** Категории с количеством единиц (в том числе категории без единиц). */
     public function categoriesWithCounts(): array
     {
+        // LEFT JOIN сохраняет пустые категории. COUNT(u.id) считает только найденные единицы.
         $sql = 'SELECT c.slug, c.name, c.icon, COUNT(u.id) AS unit_count
                 FROM categories c
                 LEFT JOIN units u ON u.category_id = c.id
@@ -25,6 +28,8 @@ final class UnitRepository
         return $this->pdo->query($sql)->fetchAll();
     }
 
+    // Главная вызывает search() без фильтров, карточка задаёт категорию,
+    // а каталог может передать одновременно категорию и текст поиска.
     /** Без фильтров возвращает все единицы в порядке каталога. */
     public function search(string $query = '', string $categorySlug = ''): array
     {
@@ -39,6 +44,8 @@ final class UnitRepository
                        OR lower(u.symbol_intl) LIKE :pattern_intl)
                 ORDER BY c.sort_order, u.sort_order, u.name';
 
+        // Внутри шаблона LIKE символы % и _ из поля поиска должны означать сами себя.
+        // Только внешние знаки % разрешают совпадение в середине названия.
         $normalized = str_replace('ё', 'е', mb_strtolower(trim($query)));
         $pattern = '%' . addcslashes($normalized, '%_\\') . '%';
         $statement = $this->pdo->prepare($sql);
@@ -55,6 +62,7 @@ final class UnitRepository
         return $statement->fetchAll();
     }
 
+    // Метод возвращает одну запись либо null. Решение о статусе 404 принимает unit.php.
     public function findUnit(string $slug): ?array
     {
         $statement = $this->pdo->prepare('SELECT ' . self::UNIT_COLUMNS . '

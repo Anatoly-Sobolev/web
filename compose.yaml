@@ -3,6 +3,7 @@
 name: mera
 
 services:
+  # Единственный вход с хост-компьютера. NGINX обслуживает файлы site и направляет PHP-запросы в php.
   nginx:
     image: nginx:1.30-alpine
     ports:
@@ -14,6 +15,7 @@ services:
     depends_on:
       - php
 
+  # PHP-FPM видит приложение по тому же пути, что и NGINX. Имя db работает внутри сети Compose.
   php:
     build: ./docker/php
     volumes:
@@ -30,6 +32,7 @@ services:
       db:
         condition: service_healthy
 
+  # SQL-файлы выполняются при создании пустого тома. При перезапуске данные берутся из pgdata.
   db:
     image: postgres:18-alpine
     environment:

@@ -21,6 +21,8 @@ $check('literal wildcard search', $repository->search('%') === []);
 $check('parameterized search', $repository->search("' OR 1=1 --") === []);
 $check('Cyrillic case-insensitive search', count($repository->search('МЕТР', 'length')) === 7);
 
+// Эта запись должна быть видна отдельному HTTP-запросу. Создаём её вне транзакции
+// с уникальным кодом, а после проверки убираем в finally, даже если тест упал.
 $slug = 'review-' . bin2hex(random_bytes(6));
 $insert = $pdo->prepare('INSERT INTO units
         (category_id, slug, name, name_en, symbol, symbol_intl, factor)

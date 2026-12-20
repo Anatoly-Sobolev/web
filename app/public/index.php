@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 require dirname(__DIR__) . '/src/bootstrap.php';
 
+// Главная страница. Для карточек нужны количества, а для конвертера — сами единицы.
 $repository = repository($config);
 
 try {
@@ -13,6 +14,8 @@ try {
     render_database_error($error, $config);
 }
 
+// Один набор строк используется дважды. По коду (например, metre) находим единицу
+// для расчёта, а по категории собираем группы вариантов «Из» и «В».
 $bySlug = array_column($units, null, 'slug');
 $byCategory = [];
 foreach ($units as $unit) {
@@ -25,6 +28,7 @@ $input = [
     'from' => (string) ($_GET['from'] ?? 'metre'),
     'to' => (string) ($_GET['to'] ?? 'centimetre'),
 ];
+// Сначала проверяем входные данные. Для температур сравниваем с нулём по шкале Кельвина.
 $result = null;
 $error = null;
 if ($units === []) {
@@ -53,6 +57,8 @@ if ($units === []) {
     }
 }
 
+// Одна функция выводит оба списка. В data-атрибутах хранятся числа для app.js.
+// json_encode сохраняет точность коэффициента, в том числе для очень малых величин.
 $selectOptions = static function (string $selected) use ($categories, $byCategory): void {
     foreach ($categories as $category) {
         if (empty($byCategory[$category['slug']])) {
@@ -72,6 +78,7 @@ $selectOptions = static function (string $selected) use ($categories, $byCategor
     }
 };
 
+// Дальше идёт HTML. Сразу отдаём готовый ответ, затем app.js подключает живой пересчёт.
 render('layout-start', ['title' => 'Конвертер единиц', 'active' => 'home']);
 ?>
     <section class="intro">
