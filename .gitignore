@@ -11,6 +11,9 @@ app/config/local.php
 # Настройки локальных инструментов
 .claude/
 
+# Локальные зависимости Playwright
+node_modules/
+
 # Кэш Python
 __pycache__/
 

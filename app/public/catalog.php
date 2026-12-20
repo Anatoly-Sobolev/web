@@ -10,7 +10,8 @@ $category = (string) ($_GET['category'] ?? '');
 
 try {
     $categories = $repository->categoriesWithCounts();
-    if ($category !== '' && !$repository->categoryExists($category)) {
+    $categoryNames = array_column($categories, 'name', 'slug');
+    if (!isset($categoryNames[$category])) {
         $category = '';
     }
     $units = $repository->search($query, $category);
@@ -18,7 +19,6 @@ try {
     render_database_error($error, $config);
 }
 
-$categoryNames = array_column($categories, 'name', 'slug');
 $found = count($units);
 
 render('layout-start', ['title' => 'Каталог единиц', 'active' => 'catalog']);

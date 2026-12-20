@@ -33,6 +33,12 @@ NGINX принимает соединения только с локальног
 
 Для остановки с сохранением данных выполните `docker compose stop`. Для повторного запуска используйте `docker compose up -d --wait`.
 
+На новом компьютере схема базы уже учитывает точность малых коэффициентов. Если том был создан до 21.12.2026, после запуска служб однократно выполните следующую команду в PowerShell. Команда расширяет поле `factor` и восстанавливает коэффициент атомной единицы массы без перезаполнения таблиц.
+
+```powershell
+Get-Content -Raw database/upgrade_factor.sql | docker compose exec -T db psql -v ON_ERROR_STOP=1 -U mera_app -d mera
+```
+
 ## Проверка
 
 ```sh
@@ -41,9 +47,18 @@ docker compose exec -T php php-fpm -t
 docker compose exec -T php php /var/www/scripts/check_database.php
 ```
 
-Сценарий рассчитан на учебную базу с исходными 140 единицами. Он проверяет запросы, создаёт и удаляет контрольную запись. Проверка пустых таблиц выполняется в транзакции с откатом.
+Сценарий выполняет 14 проверок на учебной базе с 140 единицами. Он проверяет поиск и точность коэффициентов, добавляет контрольную запись, находит её на странице сайта и удаляет. Проверка пустых таблиц выполняется в транзакции с откатом.
 
-Для браузерных тестов нужны Node.js, Playwright и Firefox из комплекта Playwright. Команда `node scripts/check_site.cjs` выполняет 52 проверки. Если задать в `MERA_CHROMIUM` путь к исполняемому файлу Chromium, те же сценарии выполняются во втором браузере. Результаты записываются в `.local/review/checks.json`.
+Для автоматической проверки интерфейса нужны Node.js и Playwright. Выполните эти команды в PowerShell из корня проекта при запущенных службах Docker Compose.
+
+```powershell
+npm install --no-save --package-lock=false playwright
+npx playwright install firefox chromium
+$env:MERA_CHROMIUM = node -p "require('playwright').chromium.executablePath()"
+node scripts/check_site.cjs
+```
+
+В каждом браузере проходит 101 проверка статической и серверной версий, включая PHP без JavaScript. Если переменная `MERA_CHROMIUM` не задана, используется только Firefox. Результаты сохраняются в `.local/review/checks.json`.
 
 ## Структура и повторная сборка
 

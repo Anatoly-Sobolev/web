@@ -13,10 +13,9 @@ import sys
 import tempfile
 
 from docx import Document
-from docx.enum.section import WD_SECTION
 from docx.enum.style import WD_STYLE_TYPE
 from docx.enum.table import WD_TABLE_ALIGNMENT
-from docx.enum.text import WD_ALIGN_PARAGRAPH, WD_BREAK, WD_TAB_ALIGNMENT, WD_TAB_LEADER
+from docx.enum.text import WD_ALIGN_PARAGRAPH
 from docx.oxml import OxmlElement
 from docx.oxml.ns import qn
 from docx.shared import Cm, Pt, RGBColor
@@ -48,7 +47,6 @@ class Report:
         section.page_width, section.page_height = Cm(21), Cm(29.7)
         section.left_margin, section.right_margin = Cm(2), Cm(1.5)
         section.top_margin, section.bottom_margin = Cm(2), Cm(2)
-        section.different_first_page_header_footer = True
         normal = self.doc.styles['Normal']
         normal.font.name = 'Times New Roman'
         normal.font.size = Pt(12)
@@ -93,9 +91,6 @@ class Report:
             pf.alignment = WD_ALIGN_PARAGRAPH.LEFT
             pf.first_line_indent = Cm(1.25)
             pf.space_before, pf.space_after = Pt(12), Pt(6)
-        footer = section.footer.paragraphs[0]
-        footer.alignment = WD_ALIGN_PARAGRAPH.CENTER
-        self._field(footer.add_run(), 'PAGE')
 
     def _set_language(self):
         # Язык правки — русский, чтобы Word не подчёркивал русские слова.
@@ -190,25 +185,6 @@ class Report:
             par.add_run(after)
         return par
 
-    def page_break(self):
-        self.doc.add_paragraph().add_run().add_break(WD_BREAK.PAGE)
-
-    def h1(self, text, new_page=True):
-        par = self.doc.add_paragraph(text.upper(), style='Heading 1')
-        par.paragraph_format.page_break_before = new_page
-        self.headings.append((1, text.upper()))
-        return par
-
-    def h2(self, text):
-        self.headings.append((2, text))
-        par = self.doc.add_paragraph(text, style='Heading 2')
-        par.paragraph_format.page_break_before = False
-        return par
-
-    def h3(self, text):
-        self.headings.append((3, text))
-        return self.doc.add_paragraph(text, style='Heading 3')
-
     def figure(self, path, caption, width_cm=17.0, crop=None):
         full = os.path.join(ROOT, path)
         if not os.path.exists(full):
@@ -291,68 +267,6 @@ class Report:
         self.p('', after=4)
         return self.listing_no
 
-    # ---------- типовые разделы ----------
-    def title_page(self, theme_line):
-        center = lambda t, size=12, bold=False, after=0: self.p(t, align='center', indent=False, bold=bold, size=size, after=after)
-        center('Министерство науки и высшего образования РФ')
-        center('Федеральное государственное автономное образовательное учреждение')
-        center('высшего образования')
-        center('"Омский государственный технический университет"')
-        center('Кафедра "Автоматизированные системы обработки информации и управления"', after=48)
-        for _ in range(3):
-            self.p('')
-        center('ОТЧЕТ', size=14, bold=True)
-        center(f'ПО ЛАБОРАТОРНОЙ РАБОТЕ №{self.number}', size=14, bold=True, after=6)
-        center('по дисциплине «Основы web-технологий»', after=6)
-        center(f'«{theme_line}»', after=6)
-        center('Проект «Мера — справочник единиц измерения»', after=6)
-        center('студента Соболева Анатолия Сергеевича группы ПИН-252т', after=24)
-        self.p('')
-        center('Пояснительная записка')
-        center('Направление подготовки 09.03.04 Программная инженерия', after=48)
-        for _ in range(4):
-            self.p('')
-        t = self.doc.add_table(rows=2, cols=2)
-        data = [('Преподаватель\nк.т.н., доцент', 'Е. О. Викулов'), ('Студент', 'А. С. Соболев')]
-        for r, (a, b) in enumerate(data):
-            t.rows[r].cells[0].text = a
-            t.rows[r].cells[1].text = b
-            t.rows[r].cells[1].paragraphs[0].alignment = WD_ALIGN_PARAGRAPH.RIGHT
-            for c in t.rows[r].cells:
-                c.width = Cm(8.5)
-        for _ in range(6):
-            self.p('')
-        center('Омск 2026')
-
-    def abstract(self, summary, keywords, obj, goal, methods, results, scope):
-        self.h1('Реферат')
-        self._abstract_stats = self.p('')
-        self.p(summary)
-        self.p('')
-        self.p(keywords.upper())
-        self.p('')
-        for label, text in [('Объект исследования', obj), ('Цель работы', goal), ('Методы исследования', methods),
-                            ('Результаты работы', results), ('Область применения', scope)]:
-            self.p(f'**{label}:** {text}')
-
-    def toc_placeholder(self):
-        self.h1('Содержание')
-        self._toc_anchor = self.doc.add_paragraph()
-
-    def fill_toc(self):
-        anchor = self._toc_anchor
-        entries = [h for h in self.headings if h[1] != 'СОДЕРЖАНИЕ']
-        from docx.text.paragraph import Paragraph
-        for level, text in entries:
-            new_p = OxmlElement('w:p')
-            anchor._p.addprevious(new_p)
-            para = Paragraph(new_p, anchor._parent)
-            para.paragraph_format.left_indent = Cm(0.75 * (level - 1))
-            para.paragraph_format.tab_stops.add_tab_stop(Cm(17.5), WD_TAB_ALIGNMENT.RIGHT, WD_TAB_LEADER.DOTS)
-            page = self.toc_pages.get(text, '')
-            para.add_run(f'{text}\t{page}')
-        return entries
-
     def sources(self, items):
         self.h1('Список использованных источников')
         for i, item in enumerate(items, 1):
@@ -370,14 +284,6 @@ class Report:
                 par.add_run(f' ({date}).')
             else:
                 self.p(f'{i}. {item}', align='left', indent=False)
-
-    def save(self, path):
-        self._abstract_stats.add_run(
-            f"Объём отчёта: {self.toc_pages.get('__pages__', 0)} с., "
-            f"{self.figure_no} рис., {self.table_no} табл."
-        )
-        self.fill_toc()
-        self.doc.save(path)
 
 
 def remove_empty_toc_paragraphs(docx_path):
@@ -436,37 +342,29 @@ def locate(headings, pages):
 
 def build(builder, filename):
     out = os.path.join(ROOT, filename)
-    work = tempfile.mkdtemp(prefix='report_')
-    tmp = os.path.join(work, 'draft.docx')
-    report = builder({})
-    report.save(tmp)
-    remove_empty_toc_paragraphs(tmp)
-    _, pages = pdf_pages(tmp, work)
-    numbers = locate(report.headings, pages)
-    report = builder(numbers)
-    report.save(out)
-    remove_empty_toc_paragraphs(out)
-    pdf, pages = pdf_pages(out, work)
-    final = locate(report.headings, pages)
-    missing = [h for _, h in report.headings if h != 'СОДЕРЖАНИЕ' and h not in final]
-    if final != numbers:
-        report = builder(final)
-        report.save(out)
-        remove_empty_toc_paragraphs(out)
-        pdf, pages = pdf_pages(out, work)
-    verified = locate(report.headings, pages)
-    missing = [h for _, h in report.headings if h != 'СОДЕРЖАНИЕ' and h not in verified]
-    if missing or verified != report.toc_pages:
-        raise ValueError(f'Содержание расходится с готовым PDF: {missing or verified}')
-    keep = os.environ.get('REPORT_PDF_DIR')
-    if not keep:
-        keep = os.path.dirname(out)
-    if keep:
-        os.makedirs(keep, exist_ok=True)
-        shutil.copy(pdf, os.path.join(keep, os.path.basename(out).replace('.docx', '.pdf')))
-    print(f'{filename}: страниц {len(pages)}, рисунков {report.figure_no}, таблиц {report.table_no}, '
-          f'листингов {report.listing_no}, не найдено в PDF: {missing}')
-    shutil.rmtree(work, ignore_errors=True)
+    # Сначала сверяем содержание, затем заменяем оба готовых файла.
+    with tempfile.TemporaryDirectory(prefix='report_') as work:
+        draft = os.path.join(work, os.path.basename(out))
+        numbers = {}
+        for _ in range(3):
+            report = builder(numbers)
+            report.save(draft)
+            remove_empty_toc_paragraphs(draft)
+            pdf, pages = pdf_pages(draft, work)
+            verified = locate(report.headings, pages)
+            missing = [title for _, title in report.headings if title != 'СОДЕРЖАНИЕ' and title not in verified]
+            if not missing and verified == numbers:
+                break
+            numbers = verified
+        else:
+            raise ValueError(f'Содержание расходится с готовым PDF: {missing or verified}')
+
+        target = os.environ.get('REPORT_PDF_DIR') or os.path.dirname(out)
+        os.makedirs(target, exist_ok=True)
+        shutil.copyfile(draft, out)
+        shutil.copyfile(pdf, os.path.join(target, os.path.basename(pdf)))
+        print(f'{filename}: страниц {len(pages)}, рисунков {report.figure_no}, таблиц {report.table_no}, '
+              f'листингов {report.listing_no}')
 
 
 if __name__ == '__main__':

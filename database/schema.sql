@@ -30,7 +30,7 @@ CREATE TABLE units (
     name_en     VARCHAR(100)   NOT NULL,
     symbol      VARCHAR(20)    NOT NULL,
     symbol_intl VARCHAR(20)    NOT NULL,
-    factor      NUMERIC(60,32) NOT NULL CHECK (factor > 0),
+    factor      NUMERIC(70,42) NOT NULL CHECK (factor > 0),
     offset_si   NUMERIC(60,32) NOT NULL DEFAULT 0,
     description TEXT           NOT NULL DEFAULT '',
     is_base     BOOLEAN        NOT NULL DEFAULT FALSE,

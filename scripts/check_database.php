@@ -13,19 +13,22 @@ $check = static function (string $name, bool $condition) use (&$checks): void {
         throw new RuntimeException($name);
     }
 };
+$check('12 categories', count($repository->categoriesWithCounts()) === 12);
+$check('140 initial units', count($repository->search()) === 140);
+$check('20 length units', count($repository->search(categorySlug: 'length')) === 20);
+$check('atomic mass precision', $repository->findUnit('atomic-mass-unit')['factor'] === 1.66053906892e-27);
+$check('literal wildcard search', $repository->search('%') === []);
+$check('parameterized search', $repository->search("' OR 1=1 --") === []);
+$check('Cyrillic case-insensitive search', count($repository->search('МЕТР', 'length')) === 7);
+
 $slug = 'review-' . bin2hex(random_bytes(6));
-try {
-    $check('12 categories', count($repository->categoriesWithCounts()) === 12);
-    $check('140 initial units', count($repository->allUnits()) === 140);
-    $check('literal wildcard search', count($repository->search('%', '')) === 0);
-    $check('parameterized search', count($repository->search("' OR 1=1 --", '')) === 0);
-    $check('Cyrillic case-insensitive search', count($repository->search('МЕТР', 'length')) === 7);
-    $insert = $pdo->prepare('INSERT INTO units
+$insert = $pdo->prepare('INSERT INTO units
         (category_id, slug, name, name_en, symbol, symbol_intl, factor)
         SELECT category_id, :slug, :name, :name_en, :symbol, :symbol_intl, 2
         FROM units WHERE slug = :source');
-    $insert->execute(['slug' => $slug, 'name' => 'Проверочная единица', 'name_en' => 'Review unit',
-        'symbol' => 'пров.', 'symbol_intl' => 'test', 'source' => 'metre']);
+$insert->execute(['slug' => $slug, 'name' => 'Проверочная единица', 'name_en' => 'Review unit',
+    'symbol' => 'пров.', 'symbol_intl' => 'test', 'source' => 'metre']);
+try {
     $origin = getenv('MERA_TEST_URL') ?: 'http://127.0.0.1:8080';
     $page = file_get_contents($origin . '/unit.php?id=' . $slug);
     $check('committed SQL insert appears in HTTP page', str_contains($page, 'Проверочная единица'));
@@ -35,13 +38,14 @@ try {
     $delete->execute(['slug' => $slug]);
 }
 $check('test record removed', $repository->findUnit($slug) === null);
-$check('initial count restored', count($repository->allUnits()) === 140);
+$check('initial count restored', count($repository->search()) === 140);
 // Пустая база проверяется внутри транзакции; изменения не видны другим подключениям.
 $pdo->beginTransaction();
 try {
     $pdo->exec('DELETE FROM units');
-    $check('empty unit collection', $repository->allUnits() === []);
-    $check('categories remain visible with zero units', count($repository->categoriesWithCounts()) === 12);
+    $check('empty unit collection', $repository->search() === []);
+    $counts = array_column($repository->categoriesWithCounts(), 'unit_count');
+    $check('categories remain visible with zero units', count($counts) === 12 && array_sum($counts) === 0);
     $pdo->exec('DELETE FROM categories');
     $check('empty categories', $repository->categoriesWithCounts() === []);
 } finally {

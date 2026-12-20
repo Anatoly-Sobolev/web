@@ -9,7 +9,7 @@ $slug = (string) ($_GET['id'] ?? '');
 
 try {
     $unit = $slug === '' ? null : $repository->findUnit($slug);
-    $related = $unit ? $repository->unitsInCategory($unit['category_slug']) : [];
+    $related = $unit ? $repository->search(categorySlug: $unit['category_slug']) : [];
 } catch (PDOException $error) {
     render_database_error($error, $config);
 }
@@ -30,14 +30,16 @@ if ($unit === null) {
 }
 
 $base = null;
+$others = [];
 foreach ($related as $item) {
     if ($item['is_base']) {
         $base = $item;
     }
+    if ($item['slug'] !== $unit['slug']) {
+        $others[] = $item;
+    }
 }
-$target = ($base === null || $base['slug'] === $unit['slug'])
-    ? (array_values(array_filter($related, fn ($item) => $item['slug'] !== $unit['slug']))[0] ?? $unit)
-    : $base;
+$target = $base && !$unit['is_base'] ? $base : ($others[0] ?? $unit);
 
 render('layout-start', ['title' => $unit['name'], 'active' => 'catalog']);
 ?>
@@ -65,9 +67,9 @@ render('layout-start', ['title' => $unit['name'], 'active' => 'catalog']);
       </section>
       <section class="relations">
         <h2 class="relations__title">Соотношение с другими единицами</h2>
-        <?php if (count($related) > 1): ?>
+        <?php if ($others): ?>
           <ul class="relations__list">
-            <?php foreach ($related as $other): if ($other['slug'] === $unit['slug']) continue; ?>
+            <?php foreach ($others as $other): ?>
               <li><?= e(relation_text($unit, $other)) ?></li>
             <?php endforeach; ?>
           </ul>

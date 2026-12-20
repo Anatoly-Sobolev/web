@@ -108,8 +108,6 @@ class DepartmentReport(Report):
         super()._setup()
         section = self.doc.sections[0]
         section.header_distance = section.footer_distance = Cm(1.25)
-        section.different_first_page_header_footer = False
-        section.footer.paragraphs[0].clear()
         styles = self.doc.styles
         for name in ('Normal', 'Heading 1', 'Heading 2', 'Caption', 'Listing Code'):
             style = styles[name]
@@ -120,7 +118,7 @@ class DepartmentReport(Report):
             style.paragraph_format.line_spacing = 1 if name in ('Listing Code', 'Caption') else 1.3
         styles['Caption'].paragraph_format.space_before = Pt(3)
 
-    def title_page(self, theme_line):
+    def title_page(self):
         def center(text, before=0, bold=False, size=14):
             par = self.p(text, align='center', indent=False, bold=bold, size=size)
             par.paragraph_format.space_before = Pt(before)
@@ -130,7 +128,7 @@ class DepartmentReport(Report):
         center('Кафедра «Автоматизированные системы обработки информации и управления»', size=12)
         center('ОТЧЁТ', before=156, bold=True)
         center(f'о лабораторной работе № {self.number} по дисциплине «Основы web-технологий»', before=18)
-        center(f'«{theme_line}»')
+        center(f'«{self.theme}»')
         center('студента Соболева Анатолия Сергеевича группы ПИН-252т')
         center('Пояснительная записка', before=8)
         center('Шифр работы ЛР–02068999–ПИН-47-25 ПЗ', before=6)
@@ -172,7 +170,7 @@ class DepartmentReport(Report):
     def h2(self, text):
         return self._heading(text, 2)
 
-    def abstract(self, summary, keywords, obj, goal, methods, results, scope):
+    def abstract(self, keywords, obj, goal, methods, results, scope):
         self.h1('Задание')
         purpose, tasks, result = ASSIGNMENTS[self.number]
         self.p(f'Лабораторная работа № {self.number} «{self.theme}».')
@@ -191,7 +189,8 @@ class DepartmentReport(Report):
         self.p('Область применения – ' + scope)
 
     def toc_placeholder(self):
-        super().toc_placeholder()
+        self.h1('Содержание')
+        self._toc_anchor = self.doc.add_paragraph()
         # Вводные листы входят в счёт, но печатная нумерация начинается после содержания.
         section = self.doc.add_section(WD_SECTION.NEW_PAGE)
         section.footer.is_linked_to_previous = False

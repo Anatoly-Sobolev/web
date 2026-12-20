@@ -47,7 +47,12 @@
 
   // Пересчёт через базовую единицу: для температур учитываем сдвиг шкалы.
   function convert(value, from, to) {
-    return (value * from.factor + from.offset - to.offset) / to.factor;
+    const scaled = value * (from.factor / to.factor);
+    const shift = (from.offset - to.offset) / to.factor;
+    const result = scaled + shift;
+    // Учитываем погрешность вычитания при 32 °F и −459,67 °F.
+    const tolerance = 4 * Number.EPSILON * Math.abs(shift);
+    return Math.abs(result) <= tolerance ? 0 : result;
   }
 
   // Формула пересчёта для конвертера и карточки единицы.
@@ -120,6 +125,12 @@
       nav.classList.toggle('is-open', open);
     }
     button.addEventListener('click', () => setOpen(button.getAttribute('aria-expanded') !== 'true'));
+    button.closest('header').addEventListener('keydown', event => {
+      if (event.key === 'Escape' && button.getAttribute('aria-expanded') === 'true') {
+        setOpen(false);
+        button.focus();
+      }
+    });
     nav.addEventListener('click', event => {
       if (event.target.tagName === 'A') setOpen(false);
     });
@@ -170,35 +181,29 @@
     fillUnitSelects(from, to);
     if (!from.options.length || !to.options.length) return;
 
-    // Восстанавливаем значения из ссылки в статической версии.
-    if (data) {
-      const query = params();
-      input.value = query.get('value') ?? input.value;
-      const source = query.get('from') || 'metre';
-      const target = query.get('to') || 'centimetre';
-      if (findUnit(source)) from.value = source;
-      if (findUnit(target)) to.value = target;
-    }
+    // Неизвестный код из ссылки оставляет список без выбора.
+    const query = params();
+    input.value = query.get('value') ?? input.value;
+    from.value = query.get('from') ?? 'metre';
+    to.value = query.get('to') ?? 'centimetre';
 
     // В списке «В» оставляем только категорию выбранной единицы «Из».
-    function syncTargetOptions() {
-      const category = from.selectedOptions[0].dataset.category;
+    function syncTargetOptions(selectDefault) {
+      const category = from.selectedOptions[0]?.dataset.category;
       for (const group of to.querySelectorAll('optgroup')) {
-        group.hidden = group.dataset.category !== category;
+        group.hidden = !!category && group.dataset.category !== category;
         for (const option of group.children) {
           option.disabled = group.hidden;
-          option.hidden = group.hidden;
         }
       }
-      if (!to.selectedOptions[0] || to.selectedOptions[0].disabled) {
-        const allowed = Array.from(to.options).filter(option => !option.disabled);
-        const firstDifferent = allowed.find(option => option.value !== from.value);
-        to.value = (firstDifferent || allowed[0]).value;
+      if (selectDefault && (!to.value || to.selectedOptions[0].disabled)) {
+        const other = Array.from(to.options).find(option => !option.disabled && option.value !== from.value);
+        to.value = other?.value ?? from.value;
       }
     }
 
-    function showError(message) {
-      input.setAttribute('aria-invalid', 'true');
+    function showError(message, field = input) {
+      field.setAttribute('aria-invalid', 'true');
       error.textContent = message;
       error.hidden = false;
       result.hidden = true;
@@ -206,18 +211,21 @@
 
     // Проверяем ввод, считаем и записываем результат в HTML.
     function calculate() {
+      for (const field of [input, from, to]) field.removeAttribute('aria-invalid');
+      if (!from.value || !to.value) {
+        return showError('Выбрана неизвестная единица измерения.', from.value ? to : from);
+      }
       const value = parseNumber(input.value);
       if (input.value.trim() === '') return showError('Введите значение для конвертации.');
       if (!Number.isFinite(value)) return showError('Введите конечное число, например 12,5 или -40.');
       const source = optionUnit(from.selectedOptions[0]);
       const target = optionUnit(to.selectedOptions[0]);
-      if (source.category !== target.category) return showError('Единицы должны относиться к одной категории.');
-      if (source.category === 'temperature' && value * source.factor + source.offset < 0) {
+      if (source.category !== target.category) return showError('Единицы должны относиться к одной категории.', to);
+      if (source.category === 'temperature' && convert(value, source, { factor: 1, offset: 0 }) < 0) {
         return showError('Температура не может быть ниже абсолютного нуля (0 К).');
       }
       const converted = convert(value, source, target);
       if (!Number.isFinite(converted)) return showError('Результат слишком велик. Уменьшите исходное значение.');
-      input.removeAttribute('aria-invalid');
       error.hidden = true;
       resultValue.textContent = formatNumber(value) + ' ' + source.symbol + ' = ' +
         formatNumber(converted) + ' ' + target.symbol;
@@ -225,23 +233,23 @@
       result.hidden = false;
     }
 
-    // Запускаем расчёт при смене единиц и отправке формы.
-    from.addEventListener('change', () => {
-      syncTargetOptions();
+    function update() {
       calculate();
-    });
-    to.addEventListener('change', calculate);
-    input.addEventListener('input', () => {
-      if (input.getAttribute('aria-invalid') === 'true') calculate();
+      saveParams({ value: input.value, from: from.value, to: to.value });
+    }
+
+    input.addEventListener('input', calculate);
+    form.addEventListener('change', event => {
+      if (event.target === from) syncTargetOptions(true);
+      update();
     });
     form.addEventListener('submit', event => {
       event.preventDefault();
-      calculate();
-      saveParams({ value: input.value, from: from.value, to: to.value });
+      update();
     });
 
-    syncTargetOptions();
-    if (input.value.trim() !== '') calculate();
+    syncTargetOptions(false);
+    calculate();
     initUnitSheet(from, to);
   }
 
@@ -312,14 +320,13 @@
       trigger.append(name, symbol, icon('chevron-down', 'unit-trigger__chevron'));
       const field = { select, trigger, name, symbol };
       trigger.addEventListener('click', () => open(field));
-      select.addEventListener('change', updateTriggers);
       return field;
     });
 
     function updateTriggers() {
       for (const field of fields) {
         const option = field.select.selectedOptions[0];
-        field.name.textContent = option ? optionName(option) : '';
+        field.name.textContent = option ? optionName(option) : 'Выберите единицу';
         field.symbol.textContent = option ? option.dataset.symbol : '';
       }
     }
@@ -527,6 +534,7 @@
     if (mobile.addEventListener) mobile.addEventListener('change', applyMode);
     else if (mobile.addListener) mobile.addListener(applyMode);
     window.addEventListener('pageshow', updateTriggers);
+    from.form.addEventListener('change', updateTriggers);
     applyMode();
   }
 
@@ -575,7 +583,7 @@
     for (const unit of data.units) {
       const row = rows.insertRow();
       row.dataset.category = unit.category;
-      row.dataset.search = normalizeText([unit.name, unit.name_en, unit.symbol, unit.symbol_intl].join(' '));
+      row.dataset.search = normalizeText([unit.name, unit.name_en, unit.symbol, unit.symbol_intl].join('\n'));
       const link = el('a', '', unit.name);
       link.href = 'unit.html?id=' + unit.slug;
       row.insertCell().append(link);
@@ -625,7 +633,7 @@
   function initUnitPage() {
     const card = document.querySelector('[data-unit-detail]');
     if (!card || !data) return;
-    const unit = findUnit(params().get('id') || 'metre');
+    const unit = findUnit(params().get('id'));
     if (!unit) {
       document.querySelector('[data-unit-missing]').hidden = false;
       document.title = 'Единица не найдена — Мера';

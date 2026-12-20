@@ -8,7 +8,7 @@ $repository = repository($config);
 
 try {
     $categories = $repository->categoriesWithCounts();
-    $units = $repository->allUnits();
+    $units = $repository->search();
 } catch (PDOException $error) {
     render_database_error($error, $config);
 }
@@ -40,7 +40,7 @@ if ($units === []) {
     $to = $bySlug[$input['to']];
     if ($from['category_slug'] !== $to['category_slug']) {
         $error = 'Единицы должны относиться к одной категории.';
-    } elseif ($from['category_slug'] === 'temperature' && $value * $from['factor'] + $from['offset_si'] < 0) {
+    } elseif ($from['category_slug'] === 'temperature' && convert_value($value, $from, ['factor' => 1, 'offset_si' => 0]) < 0) {
         $error = 'Температура не может быть ниже абсолютного нуля (0 К).';
     } elseif (!is_finite($converted = convert_value($value, $from, $to))) {
         $error = 'Результат слишком велик. Уменьшите исходное значение.';
@@ -62,7 +62,7 @@ $selectOptions = static function (string $selected) use ($categories, $byCategor
         foreach ($byCategory[$category['slug']] as $unit) {
             printf(
                 '<option value="%s" data-factor="%s" data-offset="%s" data-symbol="%s" data-category="%s" data-name="%s" data-search="%s"%s>%s (%s)</option>',
-                e($unit['slug']), e($unit['factor']), e($unit['offset_si']), e($unit['symbol']),
+                e($unit['slug']), json_encode($unit['factor']), json_encode($unit['offset_si']), e($unit['symbol']),
                 e($unit['category_slug']), e($unit['name']), e($unit['name_en'] . ' ' . $unit['symbol_intl']),
                 $unit['slug'] === $selected ? ' selected' : '',
                 e($unit['name']), e($unit['symbol'])

@@ -63,10 +63,14 @@ function plural(int $n, string $one, string $few, string $many): string
     return $many;
 }
 
-/** Перевод значения: x_SI = x · factor + offset; x_B = (x_SI − offset_B) / factor_B. */
+/** Та же формула и допуск при вычитании, что у convert() в site/js/app.js. */
 function convert_value(float $value, array $from, array $to): float
 {
-    return ($value * $from['factor'] + $from['offset_si'] - $to['offset_si']) / $to['factor'];
+    $scaled = $value * ($from['factor'] / $to['factor']);
+    $shift = ($from['offset_si'] - $to['offset_si']) / $to['factor'];
+    $result = $scaled + $shift;
+
+    return abs($result) <= 4 * PHP_FLOAT_EPSILON * abs($shift) ? 0.0 : $result;
 }
 
 /** Формула пересчёта from → to: «1 км = 1000 м» или «T(°F) = T(°C) × 1,8 + 32». */

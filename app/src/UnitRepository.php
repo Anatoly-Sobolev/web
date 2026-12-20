@@ -25,19 +25,8 @@ final class UnitRepository
         return $this->pdo->query($sql)->fetchAll();
     }
 
-    /** Все единицы, сгруппированные по категориям, — для списков конвертера. */
-    public function allUnits(): array
-    {
-        $sql = 'SELECT ' . self::UNIT_COLUMNS . '
-                FROM units u
-                JOIN categories c ON c.id = u.category_id
-                ORDER BY c.sort_order, u.sort_order, u.name';
-
-        return $this->pdo->query($sql)->fetchAll();
-    }
-
-    /** Поиск по названию и обозначениям с необязательным фильтром по категории. */
-    public function search(string $query, string $categorySlug): array
+    /** Без фильтров возвращает все единицы в порядке каталога. */
+    public function search(string $query = '', string $categorySlug = ''): array
     {
         $sql = 'SELECT ' . self::UNIT_COLUMNS . '
                 FROM units u
@@ -76,26 +65,6 @@ final class UnitRepository
         $unit = $statement->fetch();
 
         return $unit === false ? null : $unit;
-    }
-
-    public function unitsInCategory(string $categorySlug): array
-    {
-        $statement = $this->pdo->prepare('SELECT ' . self::UNIT_COLUMNS . '
-            FROM units u
-            JOIN categories c ON c.id = u.category_id
-            WHERE c.slug = :slug
-            ORDER BY u.sort_order, u.name');
-        $statement->execute(['slug' => $categorySlug]);
-
-        return $statement->fetchAll();
-    }
-
-    public function categoryExists(string $slug): bool
-    {
-        $statement = $this->pdo->prepare('SELECT 1 FROM categories WHERE slug = :slug');
-        $statement->execute(['slug' => $slug]);
-
-        return $statement->fetchColumn() !== false;
     }
 
     /** Сведения о сервере БД для страницы проверки окружения. */

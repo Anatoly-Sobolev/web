@@ -10,7 +10,7 @@
   --color-accent-light: #eff6ff;
   --color-text: #1f2937;
   --color-text-muted: #6b7280;
-  --color-footer-text: #4b5563;
+  --color-text-secondary: #4b5563;
   --color-bg: #f5f5f5;
   --color-surface: #ffffff;
   --color-border: #e5e7eb;
@@ -124,7 +124,7 @@ h2 { margin-bottom: 16px; font-size: 24px; line-height: 32px; font-weight: 600; 
 
 .main { flex: 1; padding-top: 40px; padding-bottom: 56px; }
 .intro { margin-bottom: 24px; }
-.intro p { margin-bottom: 0; color: var(--color-text-muted); }
+.intro p { margin-bottom: 0; color: var(--color-text-secondary); }
 
 .panel, .detail-card, .filters, .category-card, .table-card {
   border: 1px solid var(--color-border);
@@ -151,6 +151,7 @@ h2 { margin-bottom: 16px; font-size: 24px; line-height: 32px; font-weight: 600; 
   background: var(--color-surface);
 }
 
+.field__control::placeholder { color: var(--color-text-muted); opacity: 1; }
 .field__control:focus { outline: 1px solid var(--color-accent); border-color: var(--color-accent); }
 .field__control[aria-invalid="true"] { border-color: var(--color-error); background: var(--color-error-bg); }
 
@@ -363,7 +364,7 @@ h2 { margin-bottom: 16px; font-size: 24px; line-height: 32px; font-weight: 600; 
 .unit-sheet__empty-text { max-width: 320px; margin: 0; overflow-wrap: anywhere; }
 
 @media (prefers-reduced-motion: reduce) {
-  .unit-sheet__backdrop, .unit-sheet__panel, .unit-trigger__chevron { transition: none; }
+  .menu-button span, .unit-sheet__backdrop, .unit-sheet__panel, .unit-trigger__chevron { transition: none; }
 }
 
 .message { margin: 16px 0 0; padding: 12px 16px; border-radius: var(--radius-small); font-size: 15px; }
@@ -398,7 +399,7 @@ h2 { margin-bottom: 16px; font-size: 24px; line-height: 32px; font-weight: 600; 
 
 .category-card__name { font-size: 18px; line-height: 22px; font-weight: 700; }
 .category-card__count { color: var(--color-text-muted); font-size: 13px; }
-.about p { max-width: 760px; color: var(--color-text-muted); }
+.about p { max-width: 760px; color: var(--color-text-secondary); }
 
 /* Каталог */
 
@@ -415,7 +416,7 @@ h2 { margin-bottom: 16px; font-size: 24px; line-height: 32px; font-weight: 600; 
 .search { position: relative; display: block; }
 .search__icon { position: absolute; top: 12px; left: 12px; color: var(--color-text-muted); }
 .search .field__control { padding-left: 42px; }
-.catalog-summary { margin-bottom: 12px; color: var(--color-text-muted); font-size: 13px; }
+.catalog-summary { margin-bottom: 12px; color: var(--color-text-secondary); font-size: 13px; overflow-wrap: anywhere; }
 .table-card { overflow: hidden; }
 .unit-table { width: 100%; border-collapse: collapse; }
 
@@ -480,7 +481,7 @@ h2 { margin-bottom: 16px; font-size: 24px; line-height: 32px; font-weight: 600; 
   margin-bottom: 8px;
 }
 
-.detail-card h1 { margin-bottom: 0; }
+.detail-card h1 { margin-bottom: 0; overflow-wrap: anywhere; }
 .detail-card section { margin-top: 24px; }
 .detail-card h2 { margin-bottom: 8px; font-size: 16px; line-height: 20px; }
 .detail-card p { margin-bottom: 0; font-size: 15px; line-height: 1.6; }
@@ -498,7 +499,7 @@ h2 { margin-bottom: 16px; font-size: 24px; line-height: 32px; font-weight: 600; 
   background: var(--color-bg);
 }
 
-.detail-card .relations__title { color: var(--color-text-muted); font-size: 12px; line-height: 16px; font-weight: 500; }
+.detail-card .relations__title { color: var(--color-text-secondary); font-size: 12px; line-height: 16px; font-weight: 500; }
 .relations__list { margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px 24px; list-style: none; }
 .relations__list li { font-size: 15px; font-weight: 600; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
 .detail-card > .button { margin-top: 24px; }
@@ -524,7 +525,7 @@ h2 { margin-bottom: 16px; font-size: 24px; line-height: 32px; font-weight: 600; 
 
 .footer {
   padding: 22px 0;
-  color: var(--color-footer-text);
+  color: var(--color-text-secondary);
   text-align: center;
   font-size: 14px;
   background: var(--color-border);
@@ -591,6 +592,7 @@ h2 { margin-bottom: 16px; font-size: 24px; line-height: 32px; font-weight: 600; 
   .detail-card > .button { width: 100%; }
 
   .facts--wide { grid-template-columns: 1fr; }
+  .unit-table--plain :is(th, td) { padding: 10px 6px; overflow-wrap: anywhere; }
   /* Таблица каталога превращается в список карточек. */
   .unit-table:not(.unit-table--plain) thead { display: none; }
   .unit-table:not(.unit-table--plain), .unit-table:not(.unit-table--plain) :is(tr, td) { display: block; }
@@ -605,4 +607,12 @@ h2 { margin-bottom: 16px; font-size: 24px; line-height: 32px; font-weight: 600; 
   .unit-table:not(.unit-table--plain) td:nth-child(4) { margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--color-border); color: var(--color-text-muted); font-size: 13px; }
   .unit-table:not(.unit-table--plain) td:nth-child(4)::before { content: "Коэффициент к СИ: "; }
   .table-card .empty-state { border: 1px solid var(--color-border); border-radius: var(--radius); background: var(--color-surface); }
+}
+
+/* В PHP-версии ссылки доступны на телефоне и при отключённом JavaScript. */
+@media (max-width: 600px) and (scripting: none) {
+  .menu-button { display: none; }
+  .header__content { flex-wrap: wrap; gap: 4px; padding-block: 12px; }
+  .navigation { display: flex; position: static; flex-direction: row; justify-content: space-between; width: 100%; padding: 0; box-shadow: none; }
+  .navigation a { padding-block: 8px; border: 0; }
 }

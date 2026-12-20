@@ -11,6 +11,47 @@ async function check(name, fn) {
   try { const detail = await fn(); checks.push({ name, ok: true, detail }); }
   catch (error) { checks.push({ name, ok: false, error: error.message }); }
 }
+
+// Одни и те же примеры для статической страницы и PHP с JavaScript и без него.
+async function checkConverter(page, url, label) {
+  for (const [value, from, to, expected] of [
+    ['100', 'celsius', 'fahrenheit', '212 °F'],
+    ['-40', 'fahrenheit', 'celsius', '-40 °C'],
+    ['0', 'kelvin', 'celsius', '-273,15 °C'],
+    ['32', 'fahrenheit', 'celsius', '0 °C'],
+    ['-459.67', 'fahrenheit', 'kelvin', '0 К'],
+    ['1e-14', 'celsius', 'celsius', '1 × 10⁻¹⁴ °C'],
+    ['1', 'mile', 'kilometre', '1,609344 км'],
+    ['2,5', 'hour', 'minute', '150 мин'],
+    ['1', 'atomic-mass-unit', 'kilogram', '1,660539 × 10⁻²⁷ кг'],
+  ]) await check(`${label} ${value} ${from} → ${to}`, async () => {
+    await page.goto(url + '?' + new URLSearchParams({value, from, to}));
+    assert.ok(await page.locator('[data-result]').isVisible());
+    const text = await page.locator('[data-result-value]').innerText();
+    assert.equal(text.split(' = ')[1].replace('−', '-'), expected);
+    return text;
+  });
+
+  for (const [value, from, to, reason] of [
+    ['abc', 'celsius', 'fahrenheit', 'конечное число'],
+    ['', 'celsius', 'fahrenheit', 'Введите значение'],
+    ['-300', 'celsius', 'fahrenheit', 'абсолютного нуля'],
+    ['-459.68', 'fahrenheit', 'kelvin', 'абсолютного нуля'],
+    ['-1e-14', 'kelvin', 'celsius', 'абсолютного нуля'],
+    ['1e999', 'celsius', 'fahrenheit', 'конечное число'],
+    ['1e308', 'celsius', 'fahrenheit', 'слишком велик'],
+    ['1', 'metre', 'second', 'одной категории'],
+    ['1', 'unknown', 'metre', 'неизвестная единица'],
+  ]) await check(`${label} invalid ${value || 'empty'} ${from} → ${to}`, async () => {
+    await page.goto(url + '?' + new URLSearchParams({value, from, to}));
+    const error = page.locator('[data-error]');
+    assert.ok(await error.isVisible());
+    assert.ok((await error.innerText()).includes(reason));
+    assert.ok(await page.locator('[data-result]').isHidden());
+    return error.innerText();
+  });
+}
+
 (async () => {
   for (const [name, engine, options] of [
     ['Firefox', firefox, {}],
@@ -40,25 +81,26 @@ async function check(name, fn) {
         const home = server === 'static' ? 'index.html' : '';
         const catalog = server === 'static' ? 'catalog.html' : 'catalog.php';
         const unit = server === 'static' ? 'unit.html' : 'unit.php';
-        for (const [value, from, to, expected] of [
-          ['100','celsius','fahrenheit','212'], ['-40','fahrenheit','celsius','−40'],
-          ['0','kelvin','celsius','273,15'], ['1','mile','kilometre','1,609344'],
-          ['2,5','hour','minute','150']
-        ]) await check(`${name} ${server} ${value} ${from} → ${to}`, async () => {
-          await page.goto(base + home + '?' + new URLSearchParams({value,from,to}));
-          const text = await page.locator('[data-result-value]').innerText();
-          assert.ok(text.replaceAll('-', '−').includes(expected), text);
-          assert.ok(await page.locator('[data-result]').isVisible());
-          return text;
+        await page.setViewportSize({width: 1440, height: 1000});
+        await checkConverter(page, base + home, `${name} ${server}`);
+        await check(`${name} ${server} live conversion and link`, async () => {
+          await page.goto(base + home + '?value=100&from=celsius&to=fahrenheit');
+          const input = page.locator('input[name=value]');
+          await input.fill('42');
+          const result = page.locator('[data-result-value]');
+          assert.equal(await result.innerText(), '42 °C = 107,6 °F');
+          await input.fill('abc');
+          assert.ok(await page.locator('[data-result]').isHidden());
+          await input.fill('0');
+          await page.selectOption('select[name=to]', 'kelvin');
+          assert.equal(await result.innerText(), '0 °C = 273,15 К');
+          await page.reload();
+          assert.equal(await result.innerText(), '0 °C = 273,15 К');
+          await page.selectOption('select[name=from]', 'hour');
+          assert.equal(await page.locator('select[name=to]').inputValue(), 'second');
+          assert.equal(await result.innerText(), '0 ч = 0 с');
         });
-        for (const value of ['abc', '', '-300', '1e999', '1e308']) await check(`${name} ${server} invalid ${value || 'empty'}`, async () => {
-          await page.goto(base + home + '?' + new URLSearchParams({value,from:'celsius',to:'fahrenheit'}));
-          await page.locator('[data-converter] button[type=submit]').click();
-          assert.ok(await page.locator('[data-error]').isVisible());
-          assert.ok(!(await page.locator('[data-result]').isVisible()));
-          return page.locator('[data-error]').innerText();
-        });
-        for (const [q, category, count] of [['метр','length',7], ['FT','',5], ['гигаметр','',0], ['%','',0]]) {
+        for (const [q, category, count] of [['метр','length',7], ['FT','',5], ['км','',6], ['метр metre','',0], ['','unknown',140], ['гигаметр','',0], ['%','',0]]) {
           await check(`${name} ${server} search ${q}`, async () => {
             await page.goto(base + catalog + '?' + new URLSearchParams({ q, category }));
             const actual = await page.locator('.unit-table tbody tr:visible').count();
@@ -71,7 +113,7 @@ async function check(name, fn) {
           assert.ok((await page.locator('main').innerText()).includes('Единица не найдена'));
           if (server === 'php') assert.equal(response.status(),404);
         });
-        for (const width of [1440,768,360]) for (const route of [home, catalog+'?q=метр&category=length',unit+'?id=fahrenheit']) {
+        for (const width of [1440,768,320,360]) for (const route of [home, catalog+'?q=метр&category=length',unit+'?id=fahrenheit']) {
           await check(`${name} ${server} width ${width} ${route || 'home'}`, async () => {
             await page.setViewportSize({width,height:1000});
             assert.equal((await page.goto(base+route)).status(),200);
@@ -81,11 +123,17 @@ async function check(name, fn) {
             return dimensions;
           });
         }
+        await check(`${name} ${server} long query on mobile`, async () => {
+          await page.goto(base + catalog + '?q=' + 'Я'.repeat(100));
+          assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+          assert.ok(await page.locator('.empty-state').isVisible());
+        });
         await check(`${name} ${server} mobile picker and menu`,async () => {
           await page.goto(base+home);
           const menu = page.locator('.menu-button');
           await menu.click(); assert.equal(await menu.getAttribute('aria-expanded'),'true');
-          await menu.click(); assert.equal(await menu.getAttribute('aria-expanded'),'false');
+          await menu.press('Escape');
+          assert.equal(await menu.getAttribute('aria-expanded'),'false');
           const trigger = page.locator('.unit-trigger').first();
           await trigger.click();
           assert.ok(await page.locator('dialog[open]').isVisible());
@@ -93,18 +141,20 @@ async function check(name, fn) {
           await page.locator('dialog .unit-sheet__option').first().click();
           assert.equal(await page.locator('select[name=from]').inputValue(),'kilometre');
           await page.locator('dialog[open]').waitFor({state:'detached'});
+          assert.ok(await trigger.evaluate(el => el === document.activeElement));
+          assert.equal(await trigger.locator('.unit-trigger__name').innerText(), 'Километр');
+          await trigger.click();
+          await page.locator('dialog input').fill('нетсовпадений');
+          await page.keyboard.press('Escape');
+          await page.locator('dialog[open]').waitFor({state:'detached'});
+          assert.equal(await page.locator('select[name=from]').inputValue(), 'kilometre');
         });
       }
       await check(`${name} JavaScript errors`,async () => assert.deepEqual(errors,[]));
       await context.close();
       const nojs = await browser.newContext({javaScriptEnabled:false});
       const fallback = await nojs.newPage();
-      await check(`${name} PHP without JavaScript`, async () => {
-        await fallback.goto('http://mera.localhost:8080/?value=100&from=celsius&to=fahrenheit');
-        assert.ok((await fallback.locator('[data-result-value]').innerText()).includes('212'));
-        await fallback.goto('http://mera.localhost:8080/?value=1e999&from=celsius&to=fahrenheit');
-        assert.ok(await fallback.locator('[data-error]').isVisible());
-      });
+      await checkConverter(fallback, 'http://mera.localhost:8080/', `${name} PHP without JavaScript`);
       await nojs.close();
     } finally { await browser.close(); }
   }
