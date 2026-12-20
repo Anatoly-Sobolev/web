@@ -6,6 +6,21 @@
 
 Справочник переводит величины между единицами одной категории. В каталоге можно найти единицу по русскому или английскому названию и обозначению. В карточке показаны размерность, коэффициенты и формулы пересчёта. В базе 140 единиц из 12 категорий.
 
+## Как устроен проект
+
+[**Пособие по архитектуре, PDF**](docs/architecture.pdf) · [Материалы для сдачи на GitHub](https://github.com/Anatoly-Sobolev/web/tree/main/Сдача)
+
+На страницах 3–9 разобраны экраны, модули и формулы. На страницах 10–14 можно проследить пересчёт, поиск и открытие карточки. На страницах 15–18 описаны подготовка данных, запуск и демонстрация. Указатель на странице 17 ведёт к конкретным строкам кода.
+
+Для первого знакомства с кодом проследите один поиск по слову «метр».
+
+1. [catalog.php](app/public/catalog.php) получает текст и категорию из адреса страницы.
+2. [UnitRepository.php](app/src/UnitRepository.php) передаёт эти условия в запрос к базе. В `catalog.php` результат превращается в таблицу.
+3. [unit.php](app/public/unit.php) открывает карточку по ссылке из строки таблицы и формирует переход в конвертер.
+4. На главной странице [index.php](app/public/index.php) подставляет коэффициенты в форму. В [app.js](site/js/app.js) функция `initConverter()` подключает мгновенный пересчёт.
+
+В статической версии поиск выполняет `initCatalog()` в том же файле JavaScript. Комментарии перед блоками кода объясняют различия между версиями.
+
 ## Лабораторные работы
 
 | № | Работа | Материалы | Отчёт |
@@ -64,5 +79,6 @@ node scripts/check_site.cjs
 
 - `data/units.json` содержит данные справочника. Команда `node scripts/build_data.js` обновляет SQL и файл для статической версии.
 - `node scripts/build_prototypes.js` создаёт редактируемый файл `design/prototypes.drawio`.
+- `python scripts/build_architecture.py` создаёт `docs/architecture.pdf` и обновляет ссылки на строки исходников. Нужны Python, ReportLab и шрифты Segoe UI, Segoe UI Bold, Consolas. По умолчанию используется `C:/Windows/Fonts`. Другую папку можно указать в `MERA_FONT_DIR`.
 - `python scripts/build_reports.py` формирует все пять отчётов в Word и PDF. Для одного отчёта укажите номер, например `python scripts/build_reports.py 4`. Нужны Python, python-docx, Pillow, pypdf, шрифт Times New Roman или Liberation Serif и LibreOffice. Путь к исполняемому файлу LibreOffice можно задать в `REPORT_SOFFICE`.
 - `server/` содержит сценарии для отдельной установки NGINX, PHP-CGI и PostgreSQL в Windows. Для демонстрации PHP-FPM используется Docker Compose.
