@@ -1,4 +1,4 @@
-# Сборка DOCX-отчётов по лабораторным работам №1–5.
+# Сборка DOCX в docs/lab-0N и PDF в отдельной папке «Отчёты».
 # Оформление повторяет образец отчёта по ЛР (титульный лист ОмГТУ, реферат, содержание,
 # введение, основная часть, заключение, список источников).
 # Снимки берутся из docs/lab-0N/screenshots/. Чтобы заменить снимок, положите файл
@@ -34,7 +34,7 @@ class Report:
         self.number = number
         self.theme = theme
         self.toc_pages = toc_pages or {}
-        self.doc = Document()
+        self.doc = Document(os.path.join(ROOT, 'scripts', 'title.docx'))
         self.figure_no = 0
         self.table_no = 0
         self.listing_no = 0
@@ -49,7 +49,8 @@ class Report:
         section.top_margin, section.bottom_margin = Cm(2), Cm(2)
         normal = self.doc.styles['Normal']
         normal.font.name = 'Times New Roman'
-        normal.font.size = Pt(12)
+        normal.paragraph_format.first_line_indent = Cm(0)
+        normal.font.size = Pt(14)
         normal.element.rPr.rFonts.set(qn('w:eastAsia'), 'Times New Roman')
         self._set_language()
         normal.paragraph_format.line_spacing = 1.15
@@ -113,6 +114,9 @@ class Report:
             lang.set(qn('w:bidi'), 'ar-SA')
             rpr.append(lang)
         settings = self.doc.settings.element
+        for tag in ('hideSpellingErrors', 'hideGrammaticalErrors'):
+            if settings.find(qn('w:' + tag)) is None:
+                settings.append(OxmlElement('w:' + tag))
         theme = settings.find(qn('w:themeFontLang'))
         if theme is None:
             theme = OxmlElement('w:themeFontLang')
@@ -200,7 +204,8 @@ class Report:
         par = self.doc.add_paragraph()
         par.alignment = WD_ALIGN_PARAGRAPH.CENTER
         par.paragraph_format.keep_with_next = True
-        par.paragraph_format.space_before = Pt(6)
+        par.paragraph_format.space_before = Pt(4)
+        par.paragraph_format.line_spacing = 1
         picture = par.add_run().add_picture(full, width=Cm(width), height=Cm(width * ratio))
         if crop:
             # Word хранит полный снимок и показывает выбранную область.
@@ -361,10 +366,10 @@ def build(builder, filename):
         else:
             raise ValueError(f'Содержание расходится с готовым PDF: {missing or verified}')
 
-        target = os.environ.get('REPORT_PDF_DIR') or os.path.dirname(out)
+        target = os.environ.get('REPORT_PDF_DIR') or os.path.join(ROOT, 'Отчёты')
         os.makedirs(target, exist_ok=True)
         shutil.copyfile(draft, out)
-        shutil.copyfile(pdf, os.path.join(target, os.path.basename(pdf)))
+        shutil.copyfile(pdf, os.path.join(target, f'ЛР{report.number}_Соболев_{report.theme}.pdf'))
         print(f'{filename}: страниц {len(pages)}, рисунков {report.figure_no}, таблиц {report.table_no}, '
               f'листингов {report.listing_no}')
 

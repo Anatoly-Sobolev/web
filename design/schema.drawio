@@ -1,0 +1,24 @@
+<mxfile host="Electron">
+  <diagram name="Категории и единицы" id="schema">
+    <mxGraphModel grid="1" gridSize="10" pageWidth="900" pageHeight="460">
+      <root>
+        <mxCell id="0"/><mxCell id="1" parent="0"/>
+        <mxCell id="categories" value="categories" style="swimlane;startSize=50;fontFamily=Arial;fontSize=23;fontStyle=1;align=center;fillColor=#172554;fontColor=#ffffff;swimlaneFillColor=#F5F8FC;strokeColor=#172554;" vertex="1" parent="1">
+          <mxGeometry x="20" y="20" width="270" height="232" as="geometry"/>
+        </mxCell>
+        <mxCell id="cat-fields" value="id  ·  PK&#xa;slug&#xa;name&#xa;dimension" style="text;fontFamily=Arial;fontSize=22;align=left;verticalAlign=top;spacingLeft=15;spacingTop=10;" vertex="1" parent="categories">
+          <mxGeometry y="50" width="270" height="170" as="geometry"/>
+        </mxCell>
+        <mxCell id="units" value="units" style="swimlane;startSize=50;fontFamily=Arial;fontSize=23;fontStyle=1;align=center;fillColor=#172554;fontColor=#ffffff;swimlaneFillColor=#F5F8FC;strokeColor=#172554;" vertex="1" parent="1">
+          <mxGeometry x="440" y="20" width="300" height="288" as="geometry"/>
+        </mxCell>
+        <mxCell id="unit-fields" value="id  ·  PK&#xa;category_id  ·  FK&#xa;slug, name, name_en&#xa;symbol, symbol_intl&#xa;factor, offset_si&#xa;is_base" style="text;fontFamily=Arial;fontSize=22;align=left;verticalAlign=top;spacingLeft=15;spacingTop=10;" vertex="1" parent="units">
+          <mxGeometry y="50" width="300" height="235" as="geometry"/>
+        </mxCell>
+        <mxCell id="rel" value="1     :     N" style="edgeStyle=orthogonalEdgeStyle;startArrow=ERone;endArrow=ERmany;startSize=13;endSize=13;strokeWidth=2;strokeColor=#172554;fontFamily=Arial;fontStyle=1;fontSize=20;fontColor=#172554;verticalAlign=bottom;spacingBottom=10;exitX=1;exitY=0.46;entryX=0;entryY=0.37;" edge="1" parent="1" source="categories" target="units">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

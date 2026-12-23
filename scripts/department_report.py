@@ -1,7 +1,7 @@
-"""Оформление отчёта о лабораторной работе по инструкции АСОИУ, версия 8.2."""
+"""Оформление отчёта о лабораторной работе по инструкции АСОИУ, ред. 8.3."""
 
 from docx.enum.section import WD_SECTION
-from docx.enum.text import WD_ALIGN_PARAGRAPH, WD_BREAK, WD_TAB_ALIGNMENT
+from docx.enum.text import WD_ALIGN_PARAGRAPH
 from docx.oxml import OxmlElement
 from docx.oxml.ns import qn
 from docx.shared import Cm, Pt, RGBColor
@@ -14,7 +14,7 @@ from build_reports import Report
 
 ASSIGNMENTS = {
     1: (
-        'Разработать структурные макеты всех страниц сайта «Мера» до начала визуального дизайна и программирования.',
+        'Разработать структурные макеты всех страниц сайта до начала визуального дизайна и программной реализации.',
         ['определить состав страниц и состояния интерфейса по описанию темы 12',
          'разместить на каждой странице навигацию, формы и основные блоки',
          'подготовить варианты для телефона, планшета и компьютера',
@@ -22,7 +22,7 @@ ASSIGNMENTS = {
         'Редактируемый файл с картой сайта, тремя вариантами каждой страницы и схемой состояний интерфейса.'
     ),
     2: (
-        'Создать в Figma визуальный дизайн всех страниц сайта по утверждённым прототипам.',
+        'На основании утверждённых прототипов разработать полноценный визуальный дизайн веб-сайта.',
         ['перенести структуру прототипов в Figma',
          'определить цвета и типографику, оформить кнопки, формы, карточки и меню',
          'подготовить макеты каждой страницы для трёх размеров экрана',
@@ -31,7 +31,7 @@ ASSIGNMENTS = {
         'Макеты в Figma с общими стилями, компонентами и рабочими переходами между страницами.'
     ),
     3: (
-        'Реализовать клиентскую часть сайта по разработанному макету Figma.',
+        'Реализовать клиентскую часть сайта в соответствии с разработанным макетом Figma.',
         ['сверстать на HTML и CSS все страницы сайта',
          'обеспечить соответствие вёрстки дизайну Figma',
          'адаптировать страницы к экранам телефона, планшета и компьютера',
@@ -49,7 +49,7 @@ ASSIGNMENTS = {
         'Сайт открывается через NGINX, сервер выполняет PHP-код, приложение подключается к базе данных и выполняет запросы.'
     ),
     5: (
-        'Организовать взаимодействие веб-приложения с базой данных и динамический вывод данных на страницах.',
+        'Реализовать взаимодействие веб-приложения с базой данных и динамический вывод данных.',
         ['создать структуру базы данных для справочника', 'заполнить базу тестовыми данными',
          'подключить PHP-приложение к MySQL или PostgreSQL', 'получить данные посредством SQL-запросов',
          'передать результаты запросов в представление веб-страницы', 'отобразить данные согласно разработанному дизайну',
@@ -58,53 +58,21 @@ ASSIGNMENTS = {
     ),
 }
 
-TERMS = {
-    1: [('Прототип', 'схема расположения блоков и элементов управления на странице'),
-        ('Состояние интерфейса', 'вариант отображения страницы, зависящий от данных или действий пользователя')],
-    2: [('Компонент', 'элемент макета, экземпляры которого связаны с общим образцом'),
-        ('Фрейм', 'область в Figma, в которой размещаются элементы экрана'),
-        ('Стиль', 'сохранённый набор свойств текста или цвета')],
-    3: [('Адаптивная вёрстка', 'способ построения страницы, при котором расположение элементов меняется с размером окна'),
-        ('Медиазапрос', 'условие применения стилей, зависящее от характеристик устройства или окна браузера')],
-    4: [('Виртуальный хост', 'конфигурация веб-сервера, которая определяет обработку запросов для заданного имени узла'),
-        ('Контейнер', 'изолированная среда для запуска процесса с его зависимостями')],
-    5: [('Базовая единица', 'единица категории, через которую выполняется пересчёт значений'),
-        ('Подготовленный запрос', 'SQL-запрос с параметрами, значения которых передаются отдельно от его текста')],
-}
-
-
 ABBREVIATIONS = {
-    1: [('БД', 'база данных'), ('СИ', 'Международная система единиц'),
-        ('СУБД', 'система управления базами данных'), ('px', 'пиксель')],
-    2: [('CSS', 'Cascading Style Sheets, каскадные таблицы стилей'),
-        ('px', 'пиксель'), ('мс', 'миллисекунда')],
-    3: [
-        ('БД', 'база данных'), ('CSS', 'Cascading Style Sheets, каскадные таблицы стилей'),
-        ('DOM', 'Document Object Model, объектная модель документа'),
-        ('HTML', 'HyperText Markup Language, язык гипертекстовой разметки'),
-        ('URL', 'Uniform Resource Locator, адрес ресурса'),
-    ],
-    4: [
-        ('БД', 'база данных'), ('ОС', 'операционная система'), ('СУБД', 'система управления базами данных'),
-        ('FastCGI', 'Fast Common Gateway Interface, протокол связи веб-сервера с приложением'),
-        ('HTTP', 'HyperText Transfer Protocol, протокол передачи гипертекста'),
-        ('PDO', 'PHP Data Objects, интерфейс PHP для доступа к данным'),
-        ('PHP-FPM', 'PHP FastCGI Process Manager, диспетчер процессов PHP'),
-        ('SAPI', 'Server Application Programming Interface, интерфейс взаимодействия PHP со средой исполнения'),
-        ('SQL', 'Structured Query Language, язык структурированных запросов'),
-    ],
-    5: [
-        ('БД', 'база данных'), ('СИ', 'Международная система единиц'), ('СУБД', 'система управления базами данных'),
-        ('FK', 'Foreign Key, внешний ключ'), ('HTML', 'HyperText Markup Language, язык гипертекстовой разметки'),
-        ('HTTP', 'HyperText Transfer Protocol, протокол передачи гипертекста'),
-        ('PDO', 'PHP Data Objects, интерфейс PHP для доступа к данным'), ('PK', 'Primary Key, первичный ключ'),
-        ('SQL', 'Structured Query Language, язык структурированных запросов'),
-    ],
+    4: [('БД', 'база данных'), ('СУБД', 'система управления базами данных'),
+        ('FastCGI', 'протокол передачи запросов веб-сервера обработчику'),
+        ('HTTP', 'протокол обмена сообщениями между браузером и сервером'),
+        ('PDO', 'интерфейс PHP для работы с базами данных'),
+        ('PHP-FPM', 'диспетчер процессов PHP для обработки запросов FastCGI'),
+        ('SAPI', 'интерфейс между PHP и средой исполнения'),
+        ('SQL', 'язык запросов к реляционным базам данных')],
+    5: [('БД', 'база данных'), ('СИ', 'Международная система единиц'),
+        ('HTML', 'язык разметки веб-страниц'), ('HTTP', 'протокол передачи гипертекста'),
+        ('PDO', 'интерфейс PHP для работы с базами данных'),
+        ('SQL', 'язык запросов к реляционным базам данных')],
 }
 
 
-# Report создаёт абзацы, таблицы и рисунки. Здесь задаём правила кафедры,
-# порядок вводных страниц, нумерацию и ссылки в оглавлении.
 class DepartmentReport(Report):
     def _setup(self):
         super()._setup()
@@ -121,27 +89,28 @@ class DepartmentReport(Report):
         styles['Caption'].paragraph_format.space_before = Pt(3)
 
     def title_page(self):
-        def center(text, before=0, bold=False, size=14):
-            par = self.p(text, align='center', indent=False, bold=bold, size=size)
-            par.paragraph_format.space_before = Pt(before)
-            par.paragraph_format.line_spacing = 1.0
-
-        center('ФГАОУ ВО «Омский государственный технический университет»', size=12)
-        center('Кафедра «Автоматизированные системы обработки информации и управления»', size=12)
-        center('ОТЧЁТ', before=156, bold=True)
-        center(f'о лабораторной работе № {self.number} по дисциплине «Основы web-технологий»', before=18)
-        center(f'«{self.theme}»')
-        center('студента Соболева Анатолия Сергеевича группы ПИН-252т')
-        center('Пояснительная записка', before=8)
-        center('Шифр работы ЛР–02068999–ПИН-47-25 ПЗ', before=6)
-        center('Направление подготовки 09.03.04 Программная инженерия')
-        for who, name, space in [('Доцент, канд. техн. наук', 'Е. О. Викулов', 202),
-                                 ('Студент', 'А. С. Соболев', 36)]:
-            par = self.p(who + '\t' + name, align='left', indent=False)
-            par.paragraph_format.tab_stops.add_tab_stop(Cm(17.5), WD_TAB_ALIGNMENT.RIGHT)
-            par.paragraph_format.line_spacing = 1.0
-            par.paragraph_format.space_before = Pt(space)
-        center('Омск 2026', before=84)
+        # Шапка и подписи остаются частью шаблона, включая пустое поле для подписи.
+        values = {
+            'номер': str(self.number), 'дисциплина': 'Основы web-технологий',
+            'тема': self.theme, 'ФИО в родительном падеже': 'Соболева Анатолия Сергеевича',
+            'группа': 'ПИН-252т', 'код зачётки': 'ПИН-47-25', 'год': '2026',
+            'код и направление': '09.03.04 Программная инженерия',
+            'Должность и степень': 'Доцент, канд. техн. наук',
+            'Преподаватель': 'Е. О. Викулов', 'Студент': 'А. С. Соболев',
+        }
+        signatures = self.doc.tables[0]
+        paragraphs = self.doc.paragraphs
+        for row in signatures.rows:
+            for cell in row.cells:
+                paragraphs.extend(cell.paragraphs)
+        for p in paragraphs:
+            for run in p.runs:
+                run.text = run.text.replace('. Вариант {вариант}', '').format_map(values)
+            p.paragraph_format.line_spacing = 1.3
+        self.doc.paragraphs[3].paragraph_format.space_before = Pt(92)
+        self.doc.paragraphs[-1].paragraph_format.space_before = Pt(125)
+        for cell in signatures.rows[0].cells:
+            cell.paragraphs[0].paragraph_format.space_before = Pt(109)
 
     def _heading(self, text, level):
         par = self.doc.add_paragraph(style=f'Heading {level}')
@@ -165,36 +134,38 @@ class DepartmentReport(Report):
         return par
 
     def h1(self, text, new_page=True):
+        p = self._heading(text, 1)
+        p.paragraph_format.page_break_before = new_page
+        return p
+
+    def h2(self, text, new_page=False):
+        p = self._heading(text, 2)
+        p.paragraph_format.page_break_before = new_page
         if new_page:
-            self.doc.paragraphs[-1].add_run().add_break(WD_BREAK.PAGE)
-        return self._heading(text, 1)
+            p.paragraph_format.space_before = Pt(0)
+        return p
 
-    def h2(self, text):
-        return self._heading(text, 2)
-
-    def abstract(self, keywords, obj, goal, methods, results, scope):
+    def abstract(self, keywords, summary):
         self.h1('Задание')
         purpose, tasks, result = ASSIGNMENTS[self.number]
         self.p(f'Лабораторная работа № {self.number} «{self.theme}».')
         self.p('Цель работы – ' + purpose[0].lower() + purpose[1:])
-        self.p('Задачи работы', keep=True)
+        self.p('Задание по теме № 12 «Справочник единиц измерения»', keep=True)
         self.bullets([task[0].upper() + task[1:] + '.' for task in tasks])
         self.p('Ожидаемый результат – ' + result[0].lower() + result[1:])
         self.h1('Реферат')
         self._abstract_stats = self.p('')
         self._abstract_stats.paragraph_format.space_after = Pt(10)
         self.p(keywords.upper(), align='left', indent=False, after=10)
-        self.p('Объект разработки – ' + obj)
-        self.p('Цель работы – ' + goal)
-        self.p('Методы исследования – ' + methods)
-        self.p('Результаты работы – ' + results)
-        self.p('Область применения – ' + scope)
+        for paragraph in summary:
+            self.p(paragraph)
 
     def toc_placeholder(self):
         self.h1('Содержание')
         self._toc_anchor = self.doc.add_paragraph()
         # Вводные листы входят в счёт, но печатная нумерация начинается после содержания.
         section = self.doc.add_section(WD_SECTION.NEW_PAGE)
+        section.different_first_page_header_footer = False
         section.footer.is_linked_to_previous = False
         footer = section.footer.paragraphs[0]
         footer.alignment = WD_ALIGN_PARAGRAPH.CENTER
@@ -202,13 +173,12 @@ class DepartmentReport(Report):
         run = footer.add_run()
         run.font.name, run.font.size = 'Times New Roman', Pt(14)
         self._field(run, 'PAGE')
-        self.h1('Определения, обозначения и сокращения', new_page=False)
-        self.p('В настоящем отчёте применяют следующие термины с соответствующими определениями.')
-        for term, meaning in TERMS[self.number]:
-            self.p(f'{term} – {meaning}', align='left', indent=False)
-        self.p('В настоящем отчёте применяют следующие сокращения и обозначения.')
-        for term, meaning in ABBREVIATIONS[self.number]:
-            self.p(f'{term} – {meaning}', align='left', indent=False)
+        if self.number in ABBREVIATIONS:
+            self.h1('Перечень сокращений и обозначений', new_page=False)
+            self.p('В настоящем отчёте применяют следующие сокращения и обозначения.')
+            for term, meaning in ABBREVIATIONS[self.number]:
+                self.p(f'{term} – {meaning}', align='left', indent=False)
+        self.h1('Введение', new_page=self.number in ABBREVIATIONS)
 
     def fill_toc(self):
         anchor = self._toc_anchor
@@ -288,9 +258,9 @@ class DepartmentReport(Report):
     def save(self, path):
         self._abstract_stats.add_run(
             f'Отчёт {self.toc_pages.get("__pages__", 0)} с., {self.figure_no} рис., '
-            f'{self.table_no} табл., {self.source_count} ист.'
+            + (f'{self.table_no} табл., ' if self.table_no else '') + f'{self.source_count} ист.'
         )
-        for table in self.doc.tables:
+        for table in self.doc.tables[1:]:
             for index, row in enumerate(table.rows):
                 for cell in row.cells:
                     for par in cell.paragraphs:
@@ -301,7 +271,7 @@ class DepartmentReport(Report):
             p = Paragraph(para, self.doc)
             heading = p.style.name.startswith('Heading')
             code = p.style.name == 'Listing Code'
-            is_table = bool(para.xpath('ancestor::w:tbl'))
+            is_table = bool(para.xpath('ancestor::w:tbl[preceding-sibling::w:tbl]'))
             for node in para.xpath('.//w:r'):
                 run = Run(node, p)
                 if not node.xpath('w:t'):
