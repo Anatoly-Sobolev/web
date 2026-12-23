@@ -6,10 +6,17 @@
 
 [Макеты в Figma](https://www.figma.com/design/sCt5ju49i6680hCjosaYHh/) содержат девять основных экранов, состояния интерфейса и мобильное меню. На странице «Компоненты» собраны повторяющиеся элементы. В режиме Prototype переходы связывают главную страницу, каталог и карточку единицы. В [спецификации](ДИЗАЙН_СПЕЦИФИКАЦИЯ.md) описан визуальный стиль.
 
-## Просмотр без входа в Figma
+## Макеты без входа в Figma
 
-[Общий вид](screenshots/01_figma_canvas_overview.jpg) · [Компоненты](screenshots/03_figma_components.jpg) · [Переходы](screenshots/04_figma_prototype_links.jpg)
+Для просмотра и печати используйте векторные PDF. В них можно увеличить отдельные элементы без размытия текста. Переходы между экранами проверяются в режиме Prototype в исходном проекте.
 
-[Главная](screenshots/05_proto_home_desktop.jpg) → [Каталог](screenshots/06_proto_catalog_desktop.jpg) → [Карточка](screenshots/07_proto_unit_desktop.jpg)
+| Экспорт | Страницы | Что посмотреть |
+|---|---|---|
+| [13 экранов](figma-screens.pdf) | 1–3, 4–6, 7–9 | Главная страница, каталог и карточка на компьютере, планшете и телефоне |
+| [Состояния интерфейса](figma-screens.pdf#page=10) | 10–13 | Меню, неверный ввод, пустая выборка и отсутствующая единица |
+| [11 наборов компонентов](figma-components.pdf) | 1–7 | Шапка, подвал, кнопки, поля, списки, поиск и результат |
+| [Категории и единицы](figma-components.pdf#page=8) | 8–11 | Карточки, строки каталога и обозначения |
 
-[Планшет](screenshots/08_proto_home_tablet.jpg) · [Телефон](screenshots/09_proto_catalog_mobile.jpg) · [Пустая выборка](screenshots/10_proto_state_empty.jpg)
+В отчёте на с. 6–7 отдельно показаны [кнопки](screenshots/figma-buttons.png), [поля ввода](screenshots/figma-fields.png) и [ошибка](screenshots/figma-invalid.png). В макете для примера указана 41 единица, а в реализованном каталоге их 140.
+
+Дополнительные снимки редактора показывают [расположение кадров](screenshots/01_figma_canvas_overview.jpg), [стили](screenshots/02_figma_pages_layers_styles.jpg) и [связи Prototype](screenshots/04_figma_prototype_links.jpg).

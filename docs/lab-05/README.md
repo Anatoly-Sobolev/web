@@ -9,9 +9,9 @@
 | Страницы | Что проверить | Материалы |
 |---|---|---|
 | 7–8 | Связь таблиц и начальные данные | [Диаграмма](screenshots/schema.png) · [draw.io](../../design/schema.drawio) · [Структура БД](../../database/schema.sql) · [Таблицы](screenshots/tables.png) · [Данные](screenshots/seed.png) |
-| 9–10 | Как данные попадают на страницу | [PDO](screenshots/pdo.png) → [Параметры запроса](screenshots/prepare.png) → [SQL в pgAdmin](screenshots/sample.png) → [Цикл вывода](screenshots/foreach.png) → [Каталог](screenshots/catalog.png) |
-| 11–14 | Изменение данных без правок сайта | [20 единиц](screenshots/before.png) → [Вставка](screenshots/insert.png) → [21 единица](screenshots/after.png) → [Поиск](screenshots/found.png) → [Карточка](screenshots/furlong.png) → [Удаление](screenshots/restore.png) → [Повторный поиск](screenshots/deleted.png) |
-| 15–16 | Пустая выборка и ошибки | [HTTP 200](screenshots/none.png) · [HTTP 404](screenshots/missing.png) · [HTTP 503](screenshots/unavailable.png) · [Восстановление](screenshots/again.png) |
+| 9–11 | Как данные попадают на страницу | [PDO](screenshots/pdo.png) → [Параметры запроса](screenshots/prepare.png) → [Фильтры SQL](screenshots/params.png) → [SQL в pgAdmin](screenshots/sample.png) → [Цикл вывода](screenshots/foreach.png) → [Каталог](screenshots/catalog.png) |
+| 12–15 | Изменение данных без правок сайта | [20 единиц](screenshots/before.png) → [Вставка](screenshots/insert.png) → [21 единица](screenshots/after.png) → [Поиск](screenshots/found.png) → [Карточка](screenshots/furlong.png) → [Удаление](screenshots/restore.png) → [Повторный поиск](screenshots/deleted.png) |
+| 16–17 | Пустая выборка и ошибки | [HTTP 200](screenshots/none.png) · [HTTP 404](screenshots/missing.png) · [HTTP 503](screenshots/unavailable.png) · [Восстановление](screenshots/again.png) |
 
 После удаления фурлонга [в базе снова 140 единиц](screenshots/stats-restored.png), из них 20 в категории «Длина». Для повторения проверки на учебной базе запустите службы по [инструкции](../Запуск.md) и выполните
 

@@ -316,7 +316,10 @@ def pdf_pages(docx_path, workdir):
         raise RuntimeError('Задайте REPORT_SOFFICE: абсолютный путь к LibreOffice для рендеринга.')
     from pathlib import Path
     profile = (Path(workdir) / 'lo-profile').as_uri()
-    subprocess.run([SOFFICE, f'-env:UserInstallation={profile}', '--headless', '--convert-to', 'pdf', '--outdir', workdir, docx_path],
+    # Не размывать тонкие линии и текст на снимках редактора при экспорте.
+    export = ('pdf:writer_pdf_Export:{"UseLosslessCompression":{"type":"boolean","value":"true"},'
+              '"ReduceImageResolution":{"type":"boolean","value":"false"}}')
+    subprocess.run([SOFFICE, f'-env:UserInstallation={profile}', '--headless', '--convert-to', export, '--outdir', workdir, docx_path],
                    check=True, capture_output=True, timeout=120)
     pdf = os.path.join(workdir, os.path.splitext(os.path.basename(docx_path))[0] + '.pdf')
     return pdf, [page.extract_text() or '' for page in PdfReader(pdf).pages]
