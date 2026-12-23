@@ -8,6 +8,8 @@
 
 ## Последовательность проверки
 
-[Настройки служб](../../compose.yaml) → [Состояние контейнеров](screenshots/services.png) → [Проверка NGINX](screenshots/nginx.png) → [Проверка PHP-FPM](screenshots/php.png) → [Подключение PostgreSQL](screenshots/db.png)
+[Настройки служб](../../compose.yaml) → [Состояние контейнеров](screenshots/services.png) → [Виртуальный хост](screenshots/host.png) → [FastCGI](screenshots/fastcgi.png) → [Проверка NGINX](screenshots/nginx.png) → [Проверка PHP-FPM](screenshots/php.png) → [Подключение PostgreSQL](screenshots/db.png)
 
-Сравните [результат psql](screenshots/counts.png) и [таблицу на странице состояния](screenshots/status.png).
+Сравните [результат запроса в pgAdmin 4](screenshots/counts.png) и [таблицу на странице состояния](screenshots/status.png). В обеих выборках 12 категорий, всего 140 единиц.
+
+Для обычного запуска нужен только порт 8080. На снимке Docker Desktop показан отдельный тестовый запуск с доступом из pgAdmin 4 через `127.0.0.1:55433`. В основном файле Compose порт PostgreSQL доступен только внутри сети контейнеров.

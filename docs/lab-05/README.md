@@ -4,12 +4,21 @@
 
 [**Читать отчёт в PDF**](../../Отчёты/ЛР5_Соболев_Вывод%20данных%20из%20базы%20данных%20на%20веб-странице.pdf) · [Открыть Word](Отчёт_ЛР5_Соболев.docx) · [Все иллюстрации](screenshots/)
 
-Таблицы categories и units связаны внешним ключом category_id. Приложение получает данные через подготовленные запросы PDO. При добавлении фурлонга число единиц длины выросло с 20 до 21. Неизвестный идентификатор возвращает HTTP 404, ошибка соединения с базой даёт HTTP 503. В Docker прошли все 14 проверок [сценария](../../scripts/check_database.php). После тестов в справочнике 12 категорий и 140 единиц.
+## Где проверить результат
 
-## Проверка изменения данных
+| Страницы | Что проверить | Материалы |
+|---|---|---|
+| 7–8 | Связь таблиц и начальные данные | [Диаграмма](screenshots/schema.png) · [draw.io](../../design/schema.drawio) · [Структура БД](../../database/schema.sql) · [Таблицы](screenshots/tables.png) · [Данные](screenshots/seed.png) |
+| 9–10 | Как данные попадают на страницу | [PDO](screenshots/pdo.png) → [Параметры запроса](screenshots/prepare.png) → [SQL в pgAdmin](screenshots/sample.png) → [Цикл вывода](screenshots/foreach.png) → [Каталог](screenshots/catalog.png) |
+| 11–14 | Изменение данных без правок сайта | [20 единиц](screenshots/before.png) → [Вставка](screenshots/insert.png) → [21 единица](screenshots/after.png) → [Поиск](screenshots/found.png) → [Карточка](screenshots/furlong.png) → [Удаление](screenshots/restore.png) → [Повторный поиск](screenshots/deleted.png) |
+| 15–16 | Пустая выборка и ошибки | [HTTP 200](screenshots/none.png) · [HTTP 404](screenshots/missing.png) · [HTTP 503](screenshots/unavailable.png) · [Восстановление](screenshots/again.png) |
 
-[Связь таблиц](screenshots/schema.png) · [Создание БД](../../database/schema.sql) · [Запросы PHP](../../app/src/UnitRepository.php)
+После удаления фурлонга [в базе снова 140 единиц](screenshots/stats-restored.png), из них 20 в категории «Длина». Для повторения проверки на учебной базе запустите службы по [инструкции](../Запуск.md) и выполните
 
-[20 единиц](screenshots/before.png) → [Добавление фурлонга](screenshots/insert.png) → [21 единица](screenshots/after.png) → [Карточка](screenshots/furlong.png) → [Удаление](screenshots/restore.png) → [Проверка исходных данных](screenshots/stats-restored.png)
+```sh
+docker compose exec -T php php /var/www/scripts/check_database.php
+```
 
-[Пустой поиск](screenshots/none.png) · [Нет карточки](screenshots/missing.png) · [БД недоступна](screenshots/unavailable.png)
+[Сценарий](../../scripts/check_database.php) использует отдельную временную запись и удаляет её после проверки. Пройдены все 14 проверок.
+
+[Подключение](../../app/src/Database.php) · [Запросы к БД](../../app/src/UnitRepository.php) · [Вывод строк](../../app/public/catalog.php) · [Карточка единицы](../../app/public/unit.php)

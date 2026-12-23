@@ -22,6 +22,6 @@
 
 ## Связь таблиц
 
-В [схеме draw.io](schema.drawio) показаны поля, которые используются при поиске и пересчёте. Полный состав таблиц и ограничения заданы в [schema.sql](../database/schema.sql).
+В [схеме draw.io](schema.drawio) показаны все 20 столбцов с типами данных и ключами. Каждая единица относится к одной категории. В категории может быть от нуля до нескольких единиц. Ограничения и индексы заданы в [schema.sql](../database/schema.sql).
 
-![Одна категория содержит несколько единиц](../docs/lab-05/screenshots/schema.png)
+![Связь categories.id и units.category_id](../docs/lab-05/screenshots/schema.png)
